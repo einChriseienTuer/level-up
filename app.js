@@ -412,10 +412,11 @@ function thumb(look, crop) {
   drawAvatar(c, look, { crop }); return c;
 }
 function swatch(i) { const c = i.cat === 'nail' && NAILS[i.key] && NAILS[i.key].c; return c ? `<i class="sw" style="background:${c}"></i>` : ''; }
-function lookWith(base, it) {
+function lookWith(base, it, wear = false) {
   const L = { ...base, [it.cat]: it.key };
   if (it.cat === 'outfit') L.shoe = base.shoe && OUTFITS[it.key] ? base.shoe : '';
-  if (it.cat === 'bracelet' && !OUTFITS[L.outfit].bare) L.outfit = Object.keys(OUTFITS).find(k => OUTFITS[k].bare && owns({ reward: OUTFITS[k].reward, id: 'outfit:' + k })) || 'kleid';
+  // Nur bei der Anprobe: ärmelloses Outfit zeigen, damit das Armband sichtbar ist. Beim Kaufen/Anziehen bleibt ihr Outfit.
+  if (!wear && it.cat === 'bracelet' && !OUTFITS[L.outfit].bare) L.outfit = Object.keys(OUTFITS).find(k => OUTFITS[k].bare && owns({ reward: OUTFITS[k].reward, id: 'outfit:' + k })) || 'kleid';
   return L;
 }
 function renderShop() {
@@ -448,7 +449,7 @@ function buyPreview() {
   if (!preview) return; const it = preview.item;
   if (!owns(it)) { if (stars() < it.price) return; state.bought.push(it.id); state.paid = { ...(state.paid || {}), [it.id]: it.price }; confetti(); toast(`${it.name} gehört jetzt dir!`); }
   else toast('Angezogen');
-  state.look = { ...preview.look }; preview = null; save(); render();
+  state.look = lookWith(state.look, it, true); preview = null; save(); render();
 }
 
 /* ---------------- Tab: Schrank ---------------- */
