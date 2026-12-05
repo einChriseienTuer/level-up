@@ -1,0 +1,178 @@
+@font-face{font-family:"Pixelify Sans";src:url(fonts/pixelify.woff2) format("woff2");font-weight:400 700;font-display:swap}
+@font-face{font-family:Fredoka;src:url(fonts/fredoka.woff2) format("woff2");font-weight:300 700;font-display:swap}
+@font-face{font-family:Nunito;src:url(fonts/nunito.woff2) format("woff2");font-weight:200 1000;font-display:swap}
+
+:root{color-scheme:light dark;
+  --bg:light-dark(#fdeef3,#221a2e);--bg1:light-dark(#ffe6ef,#2a1f3d);--bg2:light-dark(#f8eafb,#221a33);--bg3:light-dark(#e9e3fb,#1b1530);--card:light-dark(#fff8fb,#2f2440);--stage:light-dark(#e9defb,#3a2d55);
+  --ink:light-dark(#3b2a3f,#f6eaf4);--soft:light-dark(#7d6880,#c6b3cf);--line:light-dark(#efd3e0,#4a3a5f);
+  --pink:#e48aa8;--pinkDk:light-dark(#c4577d,#f0a4bf);--gold:#d4a443;--mint:light-dark(#5fae8c,#7fd1ad);--mintBg:light-dark(#e2f5ec,#24413a);
+  --safeB:env(safe-area-inset-bottom,0px);--safeT:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+/* Hintergrund: Pastellverlauf mit kleinen Pixel-Herzen und -Sternen */
+body{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96' shape-rendering='crispEdges'%3E%3Cg fill='%23e48aa8' fill-opacity='.22'%3E%3Cpath d='M10 12h2v-2h2v2h2v-2h2v2h2v4h-2v2h-2v2h-2v-2h-2v-2h-2v-2h-2z'/%3E%3C/g%3E%3Cg fill='%23b49be8' fill-opacity='.28'%3E%3Cpath d='M66 54h2v3h3v2h-3v3h-2v-3h-3v-2h3z'/%3E%3Crect x='40' y='80' width='2' height='2'/%3E%3Crect x='84' y='20' width='2' height='2'/%3E%3C/g%3E%3C/svg%3E") 0 0/96px 96px,linear-gradient(170deg,var(--bg1),var(--bg2) 55%,var(--bg3)) fixed}
+body{padding-top:var(--safeT);-webkit-user-select:none;user-select:none}
+input,textarea{-webkit-user-select:text;user-select:text}
+.px,h1{font-family:"Pixelify Sans",Nunito,sans-serif;font-weight:700;font-variant-ligatures:none}
+h2,h3{font-family:Fredoka,Nunito,sans-serif;font-weight:600;letter-spacing:.2px}
+.sw{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px;vertical-align:-1px;border:1px solid rgba(0,0,0,.2)}
+h1{font-size:34px;line-height:1.05;margin:0 0 8px}
+h2{font-size:24px;line-height:1.15;margin:0 0 4px}
+h3{font-size:19px;margin:0 0 8px}
+p{margin:0 0 10px}
+.soft{color:var(--soft)}
+button{font:inherit;color:inherit}
+[hidden]{display:none!important}
+
+/* Bühne mit Avatar */
+.stage{position:relative;margin:8px 14px 0;background:var(--stage);border-radius:24px;display:grid;place-items:center;overflow:hidden;box-shadow:0 8px 24px rgba(120,70,140,.18);border:3px solid var(--card)}
+.stage canvas{position:relative;display:block;image-rendering:pixelated;width:100%;height:auto}
+/* Levelaufstieg: Avatar glüht auf */
+.stage:after{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(circle at 50% 50%,rgba(255,250,220,.95),rgba(255,214,120,.55) 30%,rgba(255,160,200,0) 65%)}
+.stage.flash:after{animation:burst 1.8s ease-out}
+.stage.flash canvas{animation:glow 1.8s ease-out}
+@keyframes burst{0%{opacity:0;transform:scale(.4)}25%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1.4)}}
+@keyframes glow{0%{filter:none}25%{filter:brightness(1.7) saturate(1.3)}100%{filter:none}}
+.badge{position:absolute;top:12px;z-index:2;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:4px 12px;display:grid;justify-items:center;line-height:1}
+.badge small{font-size:12px;color:var(--soft)}.badge b{font-size:26px}
+.lv{left:12px}
+.stars{right:12px;display:flex;align-items:center;gap:6px;min-height:44px;cursor:pointer}
+.stars .star{color:var(--gold);font-size:22px}
+.tryon{position:relative;width:calc(100% - 20px);margin:8px 10px 10px;z-index:3;background:var(--card);border:2px solid var(--pink);border-radius:16px;padding:10px;display:grid;gap:8px;text-align:center}
+.tryon .row{display:flex;gap:8px;justify-content:center}
+
+.xpbox{margin:10px 18px 4px}
+.xpbar{height:16px;border-radius:9px;background:var(--card);border:2px solid var(--line);overflow:hidden}
+.xpbar i{display:block;height:100%;width:0;background:repeating-linear-gradient(90deg,var(--pink) 0 8px,#ee9db8 8px 16px);transition:width .6s cubic-bezier(.2,.8,.2,1)}
+.xptext{display:flex;justify-content:space-between;gap:10px;font-size:14px;color:var(--soft);margin-top:4px}
+.xptext span:first-child{font-weight:700;color:var(--ink)}
+
+main{padding:8px 14px calc(96px + var(--safeB))}
+.card{background:var(--card);border:2px solid var(--line);border-radius:22px;padding:16px;margin-top:14px}
+.card.hi{border-color:var(--pink);box-shadow:0 0 0 4px color-mix(in srgb,var(--pink) 18%,transparent)}
+.sec{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:22px 4px 0}
+.sec h2{font-size:21px}
+
+.btn{appearance:none;border:0;background:var(--pink);color:#fff;border-radius:14px;min-height:48px;padding:0 18px;font-weight:800;cursor:pointer;box-shadow:0 3px 0 var(--pinkDk);touch-action:manipulation}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--pinkDk)}
+.btn.ghost{background:var(--bg);color:var(--ink);border:2px solid var(--line);box-shadow:none}
+.btn.wide{width:100%}
+.btn:disabled{opacity:.45;pointer-events:none}
+.btn:focus-visible,.tabs button:focus-visible,.task button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.link{appearance:none;border:0;background:none;color:var(--pinkDk);font-weight:800;padding:8px 4px;min-height:44px;cursor:pointer}
+
+/* Rückblick-Fragen */
+.q{text-align:center}
+.q .day{font-size:14px;color:var(--soft);margin-bottom:2px}
+.q h3,.setup h3{font-family:Nunito,sans-serif;font-weight:800}.q h3{font-size:23px;line-height:1.25;margin:6px 0 4px}
+.q .reward{color:var(--pinkDk);font-weight:800;margin-bottom:14px}
+.q .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.dots{display:flex;justify-content:center;gap:6px;margin-top:12px}
+.dots i{width:9px;height:9px;border-radius:50%;background:var(--line)}
+.dots i.on{background:var(--pink)}
+.done{display:flex;align-items:center;gap:12px}
+.done .ok{font-size:30px;flex:none}
+
+/* Aufgaben */
+.task{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:2px dashed var(--line)}
+.task:first-of-type{border-top:0}
+.task .name{flex:1;font-weight:700;line-height:1.25}
+.task .name small{display:block;font-weight:400;color:var(--soft);font-size:13px}
+.check{appearance:none;flex:none;width:48px;height:48px;border-radius:14px;border:2px solid var(--line);background:var(--bg);display:grid;place-items:center;font-size:24px;cursor:pointer;touch-action:manipulation}
+.check.on{background:var(--mintBg);border-color:var(--mint);color:var(--mint)}
+.xp{flex:none;font-family:"Pixelify Sans";font-weight:700;color:var(--pinkDk);white-space:nowrap}
+.pill{flex:none;font-size:13px;background:color-mix(in srgb,var(--gold) 22%,var(--card));border-radius:999px;padding:6px 12px;font-weight:700;border:0;min-height:36px;cursor:pointer}
+.add{display:flex;gap:8px;margin-top:12px}
+.add input{flex:1;font:inherit;min-height:48px;border-radius:14px;border:2px solid var(--line);background:var(--bg);color:var(--ink);padding:0 14px}
+.seg{display:flex;gap:6px;margin-top:8px}
+.seg label{flex:1}.seg input{position:absolute;opacity:0}
+.seg span{display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:12px;border:2px solid var(--line);font-size:15px;cursor:pointer}
+.seg input:checked+span{border-color:var(--pink);background:color-mix(in srgb,var(--pink) 20%,var(--card))}
+
+/* Weg der Level */
+.path{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 8px;scrollbar-width:none}
+.path::-webkit-scrollbar{display:none}
+.node{flex:none;width:58px;height:66px;border-radius:14px;border:2px solid var(--line);background:var(--bg);display:grid;place-items:center;align-content:center;gap:0;font-size:12px;color:var(--soft)}
+.node b{font-family:"Pixelify Sans";font-size:20px;color:var(--ink)}
+.node.past{background:color-mix(in srgb,var(--pink) 16%,var(--card))}
+.node.now{border-color:var(--pink);box-shadow:0 0 0 3px color-mix(in srgb,var(--pink) 30%,transparent)}
+.node.gift{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 16%,var(--card))}
+.node .g{font-size:18px}
+
+/* Shop & Schrank */
+.cat{margin-top:18px}
+.cat h3{margin:0 4px 8px;display:flex;justify-content:space-between;align-items:baseline}
+.cat h3 small{font-family:Nunito;font-weight:400;font-size:13px;color:var(--soft)}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.item{appearance:none;position:relative;border:2px solid var(--line);background:var(--card);border-radius:16px;padding:8px 6px 10px;display:grid;justify-items:center;align-content:start;gap:4px;cursor:pointer;min-height:44px}
+.item canvas{image-rendering:pixelated;height:84px;width:auto;max-width:100%;background:var(--stage);border-radius:10px}
+.item .nm{font-size:13px;line-height:1.2;text-align:center;font-weight:700}
+.item .st{font-size:12px;color:var(--soft)}
+.item.on{border-color:var(--pink);box-shadow:0 0 0 3px color-mix(in srgb,var(--pink) 30%,transparent)}
+.item.owned .st{color:var(--mint);font-weight:700}
+.item .price{font-family:"Pixelify Sans";color:var(--gold);font-size:15px}
+.empty{color:var(--soft);font-size:15px}
+
+/* Mehr */
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{background:var(--bg);border-radius:16px;padding:12px}
+.stat b{display:block;font-family:"Pixelify Sans";font-size:28px;line-height:1.1}
+.stat span{font-size:13px;color:var(--soft)}
+.list{display:grid;gap:8px}
+.row2{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:8px 0;border-top:2px dashed var(--line)}
+.row2:first-child{border-top:0}
+.row2 .xp{font-size:15px}
+.menu .btn{margin-top:8px}
+ol.steps{padding-left:22px;margin:6px 0 0}ol.steps li{margin:4px 0}
+.gifts{display:grid;gap:8px}
+.giftrow{display:flex;align-items:center;gap:12px;padding:10px;border-radius:14px;background:var(--bg)}
+.giftrow .g{font-size:26px}
+
+/* Tab-Leiste */
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;display:grid;grid-template-columns:repeat(4,1fr);background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:2px solid var(--line);padding:6px 6px calc(6px + var(--safeB))}
+.tabs button{appearance:none;border:0;background:none;display:grid;justify-items:center;gap:0;font-size:12px;font-weight:700;color:var(--soft);min-height:52px;border-radius:12px;cursor:pointer}
+.tabs .ti{font-size:22px;line-height:1.2}
+.tabs button[aria-current=page]{color:var(--pinkDk);background:color-mix(in srgb,var(--pink) 14%,transparent)}
+
+/* Ersteinrichtung */
+.setup{min-height:100dvh;padding:24px 22px calc(24px + var(--safeB));display:grid;align-content:center;gap:14px;text-align:center;max-width:520px;margin:0 auto}
+.setup canvas{image-rendering:pixelated;width:100%;max-width:420px;margin:0 auto;border-radius:22px;border:3px solid var(--card);box-shadow:0 8px 24px rgba(120,70,140,.18)}
+.stepper{display:flex;align-items:center;justify-content:center;gap:18px;margin:6px 0}
+.stepper b{font-family:"Pixelify Sans";font-size:56px;min-width:2.2ch}
+.stepper button{width:58px;height:58px;border-radius:50%;font-size:30px;padding:0}
+.install{font-size:14px;color:var(--soft);background:var(--card);border:2px dashed var(--line);border-radius:16px;padding:12px;text-align:left}
+
+/* Overlays */
+.overlay{position:fixed;inset:0;z-index:50;background:rgba(40,20,50,.45);display:grid;align-items:end;justify-items:center;padding:12px 12px calc(12px + var(--safeB))}
+.sheet{width:min(100%,460px);background:var(--card);border-radius:26px;padding:20px;max-height:90dvh;overflow:auto;animation:up .25s ease-out}
+.sheet.center{text-align:center}
+.sheet h2{margin-bottom:6px}
+@keyframes up{from{transform:translateY(30px);opacity:0}}
+.pinDots{display:flex;justify-content:center;gap:12px;margin:14px 0}
+.pinDots i{width:16px;height:16px;border-radius:50%;border:2px solid var(--pink)}
+.pinDots i.on{background:var(--pink)}
+.pinDots.shake{animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.numShow{font-family:"Pixelify Sans";font-size:46px;text-align:center;min-height:60px;margin:8px 0}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:6px}
+.pad button{appearance:none;border:2px solid var(--line);background:var(--bg);border-radius:16px;min-height:58px;font-family:"Pixelify Sans";font-size:26px;cursor:pointer;touch-action:manipulation}
+.pad button:active{background:color-mix(in srgb,var(--pink) 25%,var(--bg))}
+.sheet .row{display:flex;gap:10px;margin-top:14px}.sheet .row .btn{flex:1}
+.big{font-size:64px;line-height:1;margin:6px 0}
+.lvbig{font-family:"Pixelify Sans";font-size:72px;line-height:1;color:var(--pinkDk)}
+
+.toast{opacity:0;position:fixed;left:50%;top:calc(14px + var(--safeT));transform:translate(-50%,-140%);z-index:60;background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;font-weight:800;transition:transform .3s;pointer-events:none;max-width:90vw;text-align:center}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.float{position:fixed;z-index:40;font-family:"Pixelify Sans";font-weight:700;font-size:26px;color:var(--pinkDk);pointer-events:none;animation:float 1.1s ease-out forwards;text-shadow:0 2px 0 #fff}
+@keyframes float{to{transform:translateY(-70px);opacity:0}}
+.confetti{position:fixed;width:8px;height:8px;z-index:55;pointer-events:none;animation:fall 1.6s ease-in forwards}
+@keyframes fall{to{transform:translateY(105vh) rotate(540deg)}}
+
+@media(min-width:600px){main,.xpbox{max-width:560px;margin-left:auto;margin-right:auto}.stage{max-width:560px;margin-left:auto;margin-right:auto}}
+@media(prefers-reduced-motion:reduce){.stage.flash:after{animation:none}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.voucher{border:3px dashed var(--gold);border-radius:20px;padding:16px;background:color-mix(in srgb,var(--gold) 10%,var(--card))}
+.voucher h2{font-size:26px;margin:6px 0}
+.giftrow span{overflow-wrap:anywhere}.giftrow .btn{min-height:44px;padding:0 14px;flex:none}
+.stat.money{grid-column:1/-1;background:color-mix(in srgb,var(--mint) 16%,var(--card))}
+.stat.money b{color:var(--mint)}

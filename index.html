@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Level Up</title>
+<meta name="theme-color" content="#fdeef3">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Level Up">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app" hidden>
+  <header class="stage" id="stage">
+    <div class="badge lv px"><small>Level</small><b id="lvNum">1</b></div>
+    <button class="badge stars px" id="starsBtn" aria-label="Sterne für den Shop"><span class="star">★</span><b id="starNum">0</b></button>
+    <canvas id="avatar" width="720" height="600" aria-label="Dein Pixel-Avatar"></canvas>
+    <div class="tryon" id="tryon" hidden>
+      <span id="tryonName"></span>
+      <div class="row"><button class="btn ghost" id="tryonBack">Zurück</button><button class="btn" id="tryonBuy"></button></div>
+    </div>
+  </header>
+  <div class="xpbox">
+    <div class="xpbar"><i id="xpFill"></i></div>
+    <div class="xptext"><span id="xpText">0 / 150 XP</span><span id="nextHint"></span></div>
+  </div>
+  <main id="view"></main>
+  <nav class="tabs" id="tabs">
+    <button data-tab="heute" aria-current="page"><span class="ti">☀</span>Heute</button>
+    <button data-tab="shop"><span class="ti">★</span>Shop</button>
+    <button data-tab="schrank"><span class="ti">♥</span>Schrank</button>
+    <button data-tab="ich"><span class="ti">≡</span>Mehr</button>
+  </nav>
+</div>
+
+<div id="setup" class="setup" hidden></div>
+<div id="overlay" class="overlay" hidden></div>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script src="avatar.js"></script>
+<script src="scenes.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

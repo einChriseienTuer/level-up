@@ -1,1 +1,3 @@
-# level-up
+# Level Up
+
+Kleine Gewohnheiten-App (PWA).
