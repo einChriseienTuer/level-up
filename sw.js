@@ -1,5 +1,5 @@
 // Offline-Cache für die App-Hülle. Bei jeder neuen Version VERSION hochzählen.
-const VERSION = 'levelup-v25';
+const VERSION = 'levelup-v26';
 const FILES = ['./', 'index.html', 'style.css', 'avatar.js', 'scenes.js', 'app.js', 'manifest.webmanifest',
   'fonts/nunito.woff2', 'fonts/fredoka.woff2', 'fonts/pixelify.woff2', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 

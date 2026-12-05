@@ -3,7 +3,7 @@
 @font-face{font-family:Nunito;src:url(fonts/nunito.woff2) format("woff2");font-weight:200 1000;font-display:swap}
 
 :root{color-scheme:light dark;
-  --bg:light-dark(#fdeef3,#221a2e);--bg1:light-dark(#ffe4ee,#3a1f2e);--bg2:light-dark(#fdd9e6,#331a29);--bg3:light-dark(#f9cddf,#2b1523);--card:light-dark(#fff8fb,#2f2440);--stage:light-dark(#e9defb,#3a2d55);
+  --bg:light-dark(#fdeef3,#221a2e);--bg1:light-dark(#ffe6ef,#2a1f3d);--bg2:light-dark(#f8eafb,#221a33);--bg3:light-dark(#e9e3fb,#1b1530);--card:light-dark(#fff8fb,#2f2440);--stage:light-dark(#e9defb,#3a2d55);
   --ink:light-dark(#3b2a3f,#f6eaf4);--soft:light-dark(#7d6880,#c6b3cf);--line:light-dark(#efd3e0,#4a3a5f);
   --pink:#e48aa8;--pinkDk:light-dark(#c4577d,#f0a4bf);--gold:#d4a443;--mint:light-dark(#5fae8c,#7fd1ad);--mintBg:light-dark(#e2f5ec,#24413a);
   --safeB:env(safe-area-inset-bottom,0px);--safeT:env(safe-area-inset-top,0px)}
