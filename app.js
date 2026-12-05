@@ -206,9 +206,7 @@ function sheet(html, { center = false, onClose } = {}) {
   return { el: ov.firstChild, close };
 }
 function padHtml(extra = '') { return `<div class="pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button data-n="${n}">${n}</button>`).join('')}<button data-n="back" aria-label="Löschen">⌫</button><button data-n="0">0</button>${extra || '<span></span>'}</div>`; }
-let pinUntil = 0;
 function askPin(title = 'PIN eingeben') {
-  if (Date.now() < pinUntil) return Promise.resolve(true);
   return new Promise(res => {
     let v = ''; let done = false;
     const s = sheet(`<h2>${esc(title)}</h2><p class="soft">Dieser Bereich ist für Chris.</p><div class="pinDots">${'<i></i>'.repeat(PIN.length)}</div>${padHtml()}<div class="row"><button class="btn ghost" data-x>Abbrechen</button></div>`, { center: true, onClose: () => { if (!done) res(false); } });
@@ -218,7 +216,7 @@ function askPin(title = 'PIN eingeben') {
     s.el.querySelectorAll('.pad button').forEach(b => b.onclick = () => {
       const n = b.dataset.n; if (n === 'back') v = v.slice(0, -1); else if (v.length < PIN.length) v += n; show();
       if (v.length === PIN.length) {
-        if (v === PIN) { done = true; pinUntil = Date.now() + 120000; s.close(); res(true); }
+        if (v === PIN) { done = true; s.close(); res(true); }
         else { dots.classList.add('shake'); setTimeout(() => { dots.classList.remove('shake'); v = ''; show(); }, 380); }
       }
     });
