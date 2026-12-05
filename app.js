@@ -20,7 +20,7 @@ const START_STARS = 3;            // Sterne zum Start, damit sie den Shop gleich
 const XP_SMOKE = 25; // fest pro rauchfreiem Tag (Chris 2026-12-05)
 const XP_BED = 20, XP_SWEET = 50, XP_SERUM = 10;
 const DAY_START_HOUR = 4;           // vor 4 Uhr zählt noch zum Vortag
-const CATCHUP_DAYS = 3;             // so viele Tage kann der Rückblick nachgeholt werden
+const CATCHUP_DAYS = 1;             // nur der Vortag, bis 4 Uhr nachts; ältere Tage verfallen (Chris 2026-12-05)
 
 // Haarfarbe ist in avatar.js ein Modus, hier als Katalog
 const TIPS = { natur: { name: 'Natur' }, blond: { name: 'Blonde Spitzen', reward: true }, schwarz: { name: 'Schwarz', reward: true } };
@@ -324,6 +324,7 @@ function reviewCard() {
     <div class="reward">Ja bringt +${q.xp()} XP</div>
     <div class="row"><button class="btn ghost" data-ans="0">Nein</button><button class="btn" data-ans="1">Ja!</button></div>
     <div class="dots">${qs.map((_, i) => `<i class="${i <= qi ? 'on' : ''}"></i>`).join('')}</div>
+    <p class="soft" style="font-size:13px;margin:8px 0 0;text-align:center">Geht nur bis 4 Uhr nachts, danach verfällt der Tag.</p>
   </div>`;
 }
 function answer(yes, btn) {
