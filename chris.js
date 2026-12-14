@@ -11,16 +11,16 @@ const CP = {
   chino: ['#e6d3ad', '#d2bb8f', '#b09670'], shoe: '#f7f5f0', sole: '#c9c4bc'
 };
 const CK = {
-  head: [128, 19], shL: [114, 42], shR: [142, 42],
-  elR: [147, 64], wrR: [148, 84],
-  hipL: [122, 86], knL: [121, 114], anL: [120, 140],
-  hipR: [134, 86], knR: [137, 114], anR: [139, 140]
+  head: [128, 19], shL: [111, 42], shR: [145, 42],
+  elR: [151, 64], wrR: [152, 84],
+  hipL: [121, 86], knL: [120, 114], anL: [119, 140],
+  hipR: [135, 86], knR: [138, 114], anR: [140, 140]
 };
 function chrisLayer(blink) {
   const L = new Layer(SW, SH), T = c => tone(...c);
   // Beine in Chino
-  L.cap(...CK.hipL, ...CK.knL, 6.4, 5.2, T(PC().chino)); L.cap(...CK.knL, ...CK.anL, 5.2, 4.4, T(PC().chino));
-  L.cap(...CK.hipR, ...CK.knR, 6.4, 5.2, T(PC().chino)); L.cap(...CK.knR, ...CK.anR, 5.2, 4.4, T(PC().chino));
+  L.cap(...CK.hipL, ...CK.knL, 7.0, 5.6, T(PC().chino)); L.cap(...CK.knL, ...CK.anL, 5.2, 4.4, T(PC().chino));
+  L.cap(...CK.hipR, ...CK.knR, 7.0, 5.6, T(PC().chino)); L.cap(...CK.knR, ...CK.anR, 5.2, 4.4, T(PC().chino));
   for (let y = 88; y <= 98; y++) L.px(128, y, CP.chino[2]);
   // Sneaker
   [[CK.anL[0] - 6, 1], [CK.anR[0] - 4, -1]].forEach(([x0, d]) => {
@@ -28,19 +28,19 @@ function chrisLayer(blink) {
     L.px(x0 + 4, 142, '#d8d3cb'); L.px(x0 + 6, 142, '#d8d3cb');
   });
   // Pullover: Rumpf, Bund, hängender Arm rechts, Oberarm links geht hinter ihr entlang
-  L.poly([[118, 37], [138, 37], [144, 41], [145, 52], [142, 66], [143, 88], [113, 88], [114, 66], [111, 52], [112, 41]], (x, y, l, r) => x > r - 5 ? CP.sw[2] : x < l + 2 ? CP.sw[0] : CP.sw[1]);
-  L.rect(113, 86, 143, 89, CP.rib);
-  L.cap(...CK.shR, ...CK.elR, 4.6, 4.0, T(CP.sw)); L.cap(...CK.elR, ...CK.wrR, 4.0, 3.4, T(CP.sw));
+  L.poly([[117, 36], [139, 36], [147, 40], [149, 52], [146, 66], [146, 88], [110, 88], [110, 66], [107, 52], [109, 40]], (x, y, l, r) => x > r - 5 ? CP.sw[2] : x < l + 2 ? CP.sw[0] : CP.sw[1]);
+  L.rect(110, 86, 146, 89, CP.rib);
+  L.cap(...CK.shR, ...CK.elR, 5.2, 4.4, T(CP.sw)); L.cap(...CK.elR, ...CK.wrR, 4.4, 3.6, T(CP.sw));
   L.rect(CK.wrR[0] - 3, CK.wrR[1] - 1, CK.wrR[0] + 3, CK.wrR[1], CP.rib);
-  L.cap(115, 43, 96, 44, 4.4, 3.8, T(CP.sw)); // Arm geht hinter ihr herum
+  L.cap(112, 43, 96, 44, 4.8, 4.0, T(CP.sw)); // Arm geht hinter ihr herum
   // Hand rechts
-  L.ell(CK.wrR[0], CK.wrR[1] + 4, 2.8, 3.6, (dx) => dx > 0.4 ? CP.skinSh : CP.skin);
+  L.ell(CK.wrR[0], CK.wrR[1] + 4, 3.0, 3.8, (dx) => dx > 0.4 ? CP.skinSh : CP.skin);
   // kurzer, kräftiger Hals und Rundkragen
-  L.rect(123, 29, 133, 37, CP.skin); L.rect(130, 29, 133, 37, CP.skinSh);
-  L.ell(128, 38, 7.5, 2.4, CP.rib); L.ell(128, 37.6, 5.6, 1.4, CP.skinSh);
+  L.rect(122, 29, 134, 37, CP.skin); L.rect(130, 29, 134, 37, CP.skinSh);
+  L.ell(128, 38, 8.2, 2.4, CP.rib); L.ell(128, 37.6, 6.2, 1.4, CP.skinSh);
   // Ohren und Kopf (Glatze mit Glanzlicht)
-  L.ell(117.3, 20, 1.9, 3, CP.skin); L.ell(138.7, 20, 1.9, 3, CP.skinSh);
-  L.ell(128, 19.4, 10.8, 11.6, (dx, dy) => dx > 0.68 || (dy > 0.72 && dx > 0.15) ? CP.skinSh : (dx < -0.1 && dx > -0.6 && dy < -0.45 && dy > -0.88) ? CP.skinHi : CP.skin);
+  L.ell(116.9, 20, 1.9, 3, CP.skin); L.ell(139.1, 20, 1.9, 3, CP.skinSh);
+  L.ell(128, 19.4, 11.2, 11.6, (dx, dy) => dx > 0.68 || (dy > 0.72 && dx > 0.15) ? CP.skinSh : (dx < -0.1 && dx > -0.6 && dy < -0.45 && dy > -0.88) ? CP.skinHi : CP.skin);
   // Vollbart: Koteletten, Wangen, Kinn (etwas unter das Kinn), mit grauen Strähnen vor allem am Kinn
   const r = rng(4242), inBeard = (x, y) => {
     const dx = (x - 128) / 10.6, dy = (y - 19) / 12.2;
