@@ -440,8 +440,10 @@ function levelChest(q) {
         ${news.map(([ic, k, n]) => `<div class="lootItem"><span class="li">${ic}</span><div><b>${esc(n)}</b><br><span class="soft">${k}</span></div></div>`).join('')}
         ${news.length ? '<canvas class="lootStage" width="360" height="300"></canvas>' : ''}
         ${sug ? `<div class="lootItem sug"><span class="lth"></span><div><span class="soft">Jetzt im Shop für dich</span><br><b>${esc(sug.name)}</b> · <span class="price">★ ${sug.price}</span></div></div>` : ''}
-        <div class="row"><button class="btn ghost" data-x>Weiter</button><button class="btn" data-ok data-hap>${sug ? 'Anprobieren' : 'Zum Shop'}</button></div>
       </div>
+      <div class="row lootBtns" hidden><button class="btn ghost" data-x>Weiter</button><button class="btn" data-ok data-hap>${sug ? 'Anprobieren' : 'Zum Shop'}</button></div>
+    </div>
+    <button class="lvX" data-x2 aria-label="Schließen">✕</button>
     </div>
   </div>`;
   ov.hidden = false; ov.onclick = null;
@@ -457,13 +459,14 @@ function levelChest(q) {
       chest.querySelector('.chestImg').replaceWith(chestCanvas(true));
       chest.classList.remove('opening'); chest.classList.add('open'); root.classList.add('opened');
       root.querySelector('.hint').hidden = true; confetti();
-      const loot = root.querySelector('.loot'); loot.hidden = false;
+      const loot = root.querySelector('.loot'); loot.hidden = false; root.querySelector('.lootBtns').hidden = false;
       const ls = loot.querySelector('.lootStage'); if (ls) drawStage(ls, state.look, q.lv);
       if (sug) { const c = CATS.find(c => c.id === sug.cat); loot.querySelector('.lth').replaceWith(thumb(lookWith(state.look, sug), c.crop)); }
     }, 520);
   };
   chest.onclick = openChest;
   root.querySelector('[data-x]').onclick = () => close();
+  root.querySelector('[data-x2]').onclick = () => close();
   root.querySelector('[data-ok]').onclick = () => close(() => {
     go('shop');
     if (sug) { preview = { item: sug, look: lookWith(state.look, sug) }; updateTryon(); renderStage(); renderShop(); }
@@ -717,7 +720,7 @@ function renderIch() {
   view.innerHTML = `
     <div class="card"><h2>Deine Erfolge</h2><div class="stats" style="margin-top:10px">
       <div class="stat"><b>${li.xp}</b><span>XP insgesamt</span></div>
-      <div class="stat"><b>${s.free}</b><span>rauchfreie Tage</span></div>
+      <div class="stat" data-secret><b>${s.free}</b><span>rauchfreie Tage</span></div>
       <div class="stat"><b>${s.streak}</b><span>Tage am Stück rauchfrei${s.best > s.streak ? ` · Rekord ${s.best}` : ''}</span></div>
       <div class="stat"><b>${s.saved}</b><span>Zigaretten nicht geraucht</span></div>
       <div class="stat money"><b>${(s.saved * (state.packPrice || 7.8) / (state.packSize || 20)).toLocaleString('de-DE', { style: 'currency', currency: 'EUR' })}</b><span>gespartes Geld, weil du nicht mehr rauchst 💶</span></div>
@@ -746,6 +749,7 @@ function renderIch() {
     <p class="soft" style="text-align:center;font-size:13px;margin-top:18px">Level Up · Datenformat ${SCHEMA}</p>`;
 }
 async function onIchClick(e) {
+  const sec = e.target.closest('[data-secret]'); if (sec) return secretTap(sec);
   const a = e.target.closest('[data-a]')?.dataset.a; if (!a) return;
   if (a === 'since') {
     if (!(await askPin('Rauchfrei seit'))) return;
