@@ -16,6 +16,7 @@ const PIN = '31415';
 // Erst nach Erreichen des Levels sichtbar (Mehr → Überraschungen → Einlösen).
 const SURPRISE_TEXT = { 5: 'RWlubWFsJTIwQmx1bWVuJTIwZiVDMyVCQ3IlMjBkaWNo', 10: 'RWluZSUyME1hc3NhZ2UlMjBmJUMzJUJDciUyMGRpY2glMkMlMjBiZWklMjBkZWluZW0lMjBMaWVibGluZ3NtYXNzYWdlbGFkZW4=', 40: 'RWluJTIwUGFhciUyMGVjaHRlJTIwZ29sZGVuZSUyME9ocnN0ZWNrZXIlMjBmJUMzJUJDciUyMGRpY2g=' };
 const surpriseText = l => SURPRISE_TEXT[l] ? decodeURIComponent(atob(SURPRISE_TEXT[l])) : 'Eine Überraschung von Chris';
+const GAME_HINT_LEVEL = 7;      // Überraschung: Geheimtipp, wie man das Spiel „Rauchwolken pusten“ öffnet (Chris 2026-12-14)
 const START_STARS = 3;            // Sterne zum Start, damit sie den Shop gleich ausprobieren kann
 const XP_SMOKE = 25; // fest pro rauchfreiem Tag (Chris 2026-12-05)
 const XP_BED = 20, XP_SWEET = 50, XP_SERUM = 10;
@@ -146,48 +147,22 @@ function composite(look, blink) {
   stack(look, blink).forEach(L => cx.drawImage(layerCanvas(L), 0, 0));
   return (composites[key] = cv);
 }
-// Bühne: Hintergrund je Level und Tageszeit, Aura, Avatar (atmet), Glitzer
+// Bühne: Hintergrund je Level, Aura, Avatar, Glitzer
 let frame = 0;
 const sceneCache = {}, auraCache = {};
-const sceneCanvas = st => sceneCache[st.key] || (sceneCache[st.key] = layerCanvas(FAMS[st.fam].draw(st.phase)));
+const sceneCanvas = t => sceneCache[t] || (sceneCache[t] = layerCanvas(SCENES[t].draw()));
 function auraFor(look, t) { const k = JSON.stringify(validLook(look)) + t; return auraCache[k] || (auraCache[k] = auraCanvas(composite(look, false), AURAS[t])); }
-const BREATH_SEAM = 80; // ab hier (Hüfte abwärts) bleibt der Körper stehen, darüber hebt er sich beim Einatmen
-function drawStage(canvas, look, lv, { blink = false, bob = 0, phase } = {}) {
+function drawStage(canvas, look, lv, { blink = false, bob = 0 } = {}) {
   const cx = canvas.getContext('2d'); cx.imageSmoothingEnabled = false; const s = canvas.width / SW;
-  const aura = AURAS[tierOf(AURAS, lv)], st = stageFor(lv, phase);
-  cx.drawImage(sceneCanvas(st), 0, 0, SW * s, SH * s);
-  ambient(cx, s, st);
+  const aura = AURAS[tierOf(AURAS, lv)];
+  cx.drawImage(sceneCanvas(tierOf(SCENES, lv)), 0, 0, SW * s, SH * s);
   if (aura.glow) {
     const ac = auraFor(look, tierOf(AURAS, lv));
     cx.globalAlpha = aura.a * (0.7 + 0.3 * Math.sin(frame / 4));
-    cx.drawImage(ac, (AV_X - AURA_PAD) * s, (-bob - AURA_PAD) * s, ac.width * s, ac.height * s); cx.globalAlpha = 1;
+    cx.drawImage(ac, (AV_X - AURA_PAD) * s, (bob - AURA_PAD) * s, ac.width * s, ac.height * s); cx.globalAlpha = 1;
   }
-  const av = composite(look, blink), Y = BREATH_SEAM;
-  if (!bob) cx.drawImage(av, AV_X * s, 0, AW * s, AH * s);
-  else {
-    // Atmen: Beine stehen, Oberkörper hebt sich um ein Pixel; die Nahtzeile wird gedoppelt
-    cx.drawImage(av, 0, Y - 1, AW, AH - Y + 1, AV_X * s, (Y - 1) * s, AW * s, (AH - Y + 1) * s);
-    cx.drawImage(av, 0, 0, AW, Y, AV_X * s, -bob * s, AW * s, Y * s);
-  }
+  cx.drawImage(composite(look, blink), AV_X * s, bob * s, AW * s, AH * s);
   drawSparkles(cx, s, frame, aura, AV_X);
-}
-// Kleine Bewegungen im Hintergrund: funkelnde Sterne nachts, glitzerndes Meer am Strand
-function ambient(cx, s, st) {
-  const tw = (n, seed, x0, x1, y0, y1, cols, cyc = 26) => {
-    for (let i = 0; i < n; i++) {
-      const ph = (frame + i * 9) % cyc, round = Math.floor((frame + i * 9) / cyc); if (ph > 6) continue;
-      const r = rng(seed + i * 131 + round * 7919), x = Math.round(x0 + r() * (x1 - x0)), y = Math.round(y0 + r() * (y1 - y0));
-      if (x > AV_X + 4 && x < AV_X + AW - 4 && y > 4) continue; // nicht über ihr
-      cx.fillStyle = cols[i % cols.length]; cx.fillRect(x * s, y * s, s, s);
-      if (ph >= 2 && ph <= 4) { cx.globalAlpha = 0.6; cx.fillRect((x - 1) * s, y * s, s, s); cx.fillRect((x + 1) * s, y * s, s, s); cx.fillRect(x * s, (y - 1) * s, s, s); cx.fillRect(x * s, (y + 1) * s, s, s); cx.globalAlpha = 1; }
-    }
-  };
-  if (st.fam === 'terrasse' && st.phase === 'nacht') tw(5, 3, 2, SW - 2, 2, 44, ['#ffffff', '#fff4c9']);
-  if (st.fam === 'strand') {
-    if (st.phase === 'nacht') tw(6, 5, 2, SW - 2, 2, 62, ['#ffffff', '#fff4c9']);
-    tw(5, 9, 0, SW - 1, 83, 102, st.phase === 'nacht' ? ['#fff4c9'] : st.phase === 'abend' ? ['#ffe3b8'] : ['#ffffff'], 18);
-  }
-  if (st.fam === 'zimmer' && st.phase === 'nacht') tw(2, 7, 16, 54, 31, 32, ['#ffffff'], 30);
 }
 function drawAvatar(canvas, look, { blink = false, bob = 0, crop = [0, 0, AW, AH] } = {}) {
   const cx = canvas.getContext('2d'); cx.imageSmoothingEnabled = false; cx.clearRect(0, 0, canvas.width, canvas.height);
@@ -197,100 +172,26 @@ function drawAvatar(canvas, look, { blink = false, bob = 0, crop = [0, 0, AW, AH
 
 /* ---------------- DOM-Helfer ---------------- */
 const $ = s => document.querySelector(s);
-const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const view = $('#view');
 let tab = 'heute', preview = null;   // preview = {item, look} beim Anprobieren im Shop
 let blink = false, bob = 0;
 function renderStage() {
-  const look = preview ? preview.look : state.look, lv = levelInfo().lv;
-  const cv = $('#avatar');
-  drawStage(cv, look, lv, { blink, bob });
-  if (!calm.matches) drawEggs(cv.getContext('2d'), cv.width / SW, stageFor(lv).phase);
+  const look = preview ? preview.look : state.look;
+  drawStage($('#avatar'), look, levelInfo().lv, { blink, bob });
 }
-// XP-Leiste: füllt sich animiert, zählt hoch und glitzert. Während XP noch fliegen, wartet sie (hudHold).
-let hudShown = null, hudHold = 0;
-function renderHud(force) {
-  if (!force && Date.now() < hudHold) return;
-  const li = levelInfo(), prev = hudShown; hudShown = li;
-  const fill = $('#xpFill'), txt = $('#xpText');
-  const finish = () => {
-    $('#lvNum').textContent = li.lv; $('#starNum').textContent = stars();
-    $('#nextHint').textContent = `noch ${li.need - li.into} XP bis Level ${li.lv + 1}`;
-  };
-  if (!prev || calm.matches || li.xp <= prev.xp) {
-    fill.style.width = (li.into / li.need * 100) + '%'; txt.textContent = `${li.into} / ${li.need} XP`; finish(); return;
-  }
-  if (li.lv > prev.lv) {
-    // bis zum Rand füllen, dann von vorn mit dem neuen Level
-    fill.style.width = '100%'; countUp(txt, prev.into, prev.need, prev.need, 550); glitterBar();
-    setTimeout(() => {
-      fill.style.transition = 'none'; fill.style.width = '0%'; void fill.offsetWidth; fill.style.transition = '';
-      fill.style.width = (li.into / li.need * 100) + '%'; countUp(txt, 0, li.into, li.need, 500);
-      finish(); pop($('.badge.lv')); pop($('#starsBtn'));
-    }, 650);
-  } else {
-    fill.style.width = (li.into / li.need * 100) + '%'; countUp(txt, prev.into, li.into, li.need, 600); glitterBar(); finish();
-  }
-}
-function countUp(el, from, to, need, ms) {
-  const t0 = performance.now(); clearInterval(el._cu);
-  el._cu = setInterval(() => { const k = Math.min(1, (performance.now() - t0) / ms); el.textContent = `${Math.round(from + (to - from) * k)} / ${need} XP`; if (k >= 1) clearInterval(el._cu); }, 30);
-}
-function pop(el) { if (!el) return; el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); setTimeout(() => el.classList.remove('pop'), 500); }
-function glitterBar() {
-  const bar = $('.xpbar'), box = $('.xpbox'); if (!bar) return;
-  bar.classList.remove('shine'); void bar.offsetWidth; bar.classList.add('shine');
-  const fill = $('#xpFill'), br = box.getBoundingClientRect();
-  setTimeout(() => {
-    const fr = fill.getBoundingClientRect(), x = fr.right - br.left, y = fr.top + fr.height / 2 - br.top;
-    const cols = ['#fff6c8', '#ffd1e3', '#ffffff', '#d4a443', '#c9a6ff'];
-    for (let i = 0; i < 10; i++) {
-      const sp = document.createElement('i'); sp.className = 'spk';
-      const a = Math.random() * Math.PI * 2, d = 14 + Math.random() * 26;
-      sp.style.left = x + 'px'; sp.style.top = y + 'px'; sp.style.background = cols[i % cols.length];
-      sp.style.setProperty('--dx', Math.cos(a) * d + 'px'); sp.style.setProperty('--dy', Math.sin(a) * d * 0.7 + 'px');
-      sp.style.animationDelay = (Math.random() * 0.15) + 's';
-      box.appendChild(sp); setTimeout(() => sp.remove(), 900);
-    }
-  }, 450);
+function renderHud() {
+  const li = levelInfo();
+  $('#lvNum').textContent = li.lv; $('#starNum').textContent = stars();
+  $('#xpFill').style.width = (li.into / li.need * 100) + '%';
+  $('#xpText').textContent = `${li.into} / ${li.need} XP`;
+  $('#nextHint').textContent = `noch ${li.need - li.into} XP bis Level ${li.lv + 1}`;
 }
 function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), 2200); }
-// XP fliegen als Pixelzahl vom Knopf in die XP-Leiste. Gibt zurück, wann sie ankommen (ms).
-function flyXp(el, xp) {
-  const r = el ? el.getBoundingClientRect() : { left: innerWidth / 2, top: innerHeight / 2, width: 0, height: 0 };
+function floatXp(el, xp) {
+  const r = el ? el.getBoundingClientRect() : { left: innerWidth / 2, top: innerHeight / 2, width: 0 };
   const f = document.createElement('div'); f.className = 'float'; f.textContent = (xp > 0 ? '+' : '') + xp + ' XP';
-  document.body.appendChild(f);
-  const w = f.offsetWidth, h = f.offsetHeight;
-  const x0 = r.left + r.width / 2 - w / 2, y0 = r.top - h / 2;
-  if (calm.matches || !f.animate) { f.style.left = x0 + 'px'; f.style.top = y0 + 'px'; f.classList.add('rise'); setTimeout(() => f.remove(), 1200); return 0; }
-  const fill = $('#xpFill').getBoundingClientRect(), bar = $('.xpbar').getBoundingClientRect();
-  const x1 = Math.min(bar.right - w, Math.max(bar.left, fill.right - w / 2)), y1 = bar.top + bar.height / 2 - h / 2;
-  f.style.left = '0px'; f.style.top = '0px';
-  const T = 900, mx = x0 + (x1 - x0) * 0.3, my = Math.min(y0, y1) - 60;
-  f.animate([
-    { transform: `translate(${x0}px,${y0}px) scale(.6)`, opacity: 0 },
-    { transform: `translate(${x0}px,${y0 - 26}px) scale(1.35)`, opacity: 1, offset: 0.22 },
-    { transform: `translate(${mx}px,${my}px) scale(1.1)`, opacity: 1, offset: 0.55 },
-    { transform: `translate(${x1}px,${y1}px) scale(.55)`, opacity: 0.85 }
-  ], { duration: T, easing: 'cubic-bezier(.45,0,.55,1)', fill: 'forwards' });
-  // kleine Glitzerspur
-  for (let i = 1; i <= 4; i++) setTimeout(() => { const g = document.createElement('i'); g.className = 'trail'; const m = new DOMMatrix(getComputedStyle(f).transform); g.style.left = (m.e + w / 2) + 'px'; g.style.top = (m.f + h / 2) + 'px'; document.body.appendChild(g); setTimeout(() => g.remove(), 600); }, 200 + i * 130);
-  setTimeout(() => f.remove(), T + 30);
-  return T;
-}
-// Haptik: Android per vibrate; auf dem iPhone (Safari 17.4+) über einen unsichtbaren Schalter,
-// der beim echten Antippen ein kurzes Ticken auslöst. Mehr erlaubt iOS Web-Apps nicht.
-const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-function buzz(pattern = 12) { if (!isIOS && navigator.vibrate) try { navigator.vibrate(pattern); } catch (e) {} }
-function hapticize(root = document) {
-  if (!isIOS) return;
-  root.querySelectorAll('[data-hap]').forEach(el => {
-    if (el.querySelector(':scope > .hap')) return;
-    const l = document.createElement('label'); l.className = 'hap'; l.setAttribute('aria-hidden', 'true');
-    const i = document.createElement('input'); i.type = 'checkbox'; i.setAttribute('switch', ''); i.tabIndex = -1;
-    i.addEventListener('click', e => e.stopPropagation());
-    l.appendChild(i); el.appendChild(l);
-  });
+  f.style.left = (r.left + r.width / 2 - 40) + 'px'; f.style.top = (r.top - 10) + 'px';
+  document.body.appendChild(f); setTimeout(() => f.remove(), 1200);
 }
 function confetti() {
   const cols = ['#e48aa8', '#d4a443', '#c7b8f2', '#a9d8e6', '#f7c6d9'];
@@ -352,29 +253,32 @@ function checkLevel() {
     state.surprises.filter(l => l > from && l <= lv && !state.surpriseShown.includes(l)).sort((a, b) => a - b).forEach(l => { state.surpriseShown.push(l); queue.push({ type: 'surprise', lv: l }); });
     save();
   }
+  // Geheimtipp zum Spiel: einmalig, sobald Level 7 erreicht ist (auch wenn sie schon darüber ist)
+  if (lv >= GAME_HINT_LEVEL && !state.gameHintShown && !queue.some(q => q.type === 'gamehint')) queue.push({ type: 'gamehint' });
   showQueue();
 }
 function showQueue() {
   if (!ov.hidden || !queue.length) return;
   const q = queue.shift();
   if (q.type === 'level') {
+    const from = q.lv - q.gained, news = [];
+    SCENES.forEach(x => { if (x.from > from && x.from <= q.lv) news.push(`Neue Bühne: <b>${x.name}</b>`); });
+    AURAS.forEach(x => { if (x.name && x.from > from && x.from <= q.lv) news.push(`Neue Aura: <b>${x.name}</b>`); });
     if (tab !== 'heute' && tab !== 'shop') go('heute');
     window.scrollTo({ top: 0, behavior: 'smooth' });
-    ov.hidden = false; ov.style.background = 'transparent'; // Klicks abfangen, solange XP noch fliegen
-    const wait = Math.max(0, hudHold - Date.now()) + 700;
+    const st = $('#stage'); st.classList.remove('flash'); void st.offsetWidth; st.classList.add('flash');
+    setTimeout(() => st.classList.remove('flash'), 2000);
+    ov.hidden = false; ov.style.background = 'transparent'; // Klicks während des Glühens abfangen
     setTimeout(() => {
-      const st = $('#stage'); st.classList.remove('flash'); void st.offsetWidth; st.classList.add('flash');
-      setTimeout(() => st.classList.remove('flash'), 2000);
-      setTimeout(() => {
-        ov.style.background = ''; confetti(); buzz([30, 60, 30, 60, 80]);
-        const from = q.lv - q.gained, news = [];
-        SCENES.forEach(x => { if (x.from > from && x.from <= q.lv) news.push(`Neue Bühne: <b>${x.name}</b>`); });
-        AURAS.forEach(x => { if (x.name && x.from > from && x.from <= q.lv) news.push(`Neue Aura: <b>${x.name}</b>`); });
-        const s = sheet(`<div class="px soft">Level aufgestiegen!</div><div class="lvbig">${q.lv}</div>${news.length ? `<p>✨ ${news.join('<br>✨ ')}</p>` : ''}<p>Du bekommst <b>${q.gained} ${q.gained === 1 ? 'Stern' : 'Sterne'} ★</b> für den Shop. Such dir dort eine neue Belohnung aus.</p><div class="row"><button class="btn ghost" data-x>Später</button><button class="btn" data-ok>Zum Shop</button></div>`, { center: true, onClose: () => setTimeout(showQueue, 300) });
-        s.el.querySelector('[data-x]').onclick = () => s.close();
-        s.el.querySelector('[data-ok]').onclick = () => { s.close(); go('shop'); };
-      }, 900);
-    }, wait);
+      ov.style.background = ''; confetti();
+      const s = sheet(`<div class="px soft">Level aufgestiegen!</div><div class="lvbig">${q.lv}</div>${news.length ? `<p>✨ ${news.join('<br>✨ ')}</p>` : ''}<p>Du bekommst <b>${q.gained} ${q.gained === 1 ? 'Stern' : 'Sterne'} ★</b> für den Shop. Such dir dort eine neue Belohnung aus.</p><div class="row"><button class="btn ghost" data-x>Später</button><button class="btn" data-ok>Zum Shop</button></div>`, { center: true, onClose: () => setTimeout(showQueue, 300) });
+      s.el.querySelector('[data-x]').onclick = () => s.close();
+      s.el.querySelector('[data-ok]').onclick = () => { s.close(); go('shop'); };
+    }, 1500);
+  } else if (q.type === 'gamehint') {
+    confetti(); state.gameHintShown = true; save();
+    const s = sheet(`<div class="big">🎁</div><h2>Eine Überraschung!</h2><p>Mit Level ${GAME_HINT_LEVEL} hast du ein geheimes Mini-Spiel freigeschaltet: <b>Rauchwolken pusten</b>.</p>${gameHintHtml()}<div class="row"><button class="btn" data-x>Verstanden ♥</button></div>`, { center: true, onClose: () => setTimeout(showQueue, 300) });
+    s.el.querySelector('[data-x]').onclick = () => s.close();
   } else {
     confetti();
     const s = sheet(`<div class="big">🎁</div><h2>Eine Überraschung!</h2><p>Mit Level ${q.lv} hast du eine echte Überraschung freigeschaltet. Pack sie aus!</p><div class="row"><button class="btn ghost" data-x>Später</button><button class="btn" data-ok>Auspacken</button></div>`, { center: true, onClose: () => { if (!unpack) setTimeout(showQueue, 300); } });
@@ -383,6 +287,8 @@ function showQueue() {
     s.el.querySelector('[data-ok]').onclick = () => { unpack = true; s.close(); setTimeout(() => showVoucher(q.lv), 250); };
   }
 }
+
+function gameHintHtml() { return `<div class="voucher" style="margin:10px 0"><div class="px soft">Geheimtipp</div><p style="margin:6px 0 0">Geh auf <b>Mehr</b> und tippe <b>5-mal schnell hintereinander</b> auf die Zahl deiner <b>rauchfreien Tage</b>. Dann öffnet sich das Spiel.</p></div>`; }
 
 /* ---------------- Tab: Heute ---------------- */
 function pendingDays() {
@@ -411,7 +317,6 @@ function questionsFor(d) {
   return [...QUESTIONS, ...tq];
 }
 function answered(d, k) { const a = state.days[d] || {}; return a[k] != null || state.log.some(e => e.k === k + ':' + d); }
-let qEnter = false;
 function reviewCard() {
   const pend = pendingDays();
   if (!pend.length) {
@@ -422,12 +327,11 @@ function reviewCard() {
   }
   const d = pend[0], qs = questionsFor(d), qi = qs.findIndex(q => !answered(d, q.k)), q = qs[qi];
   const more = pend.length > 1 ? ` · noch ${pend.length - 1} ${pend.length - 1 === 1 ? 'Tag' : 'Tage'} offen` : '';
-  const enter = qEnter; qEnter = false;
-  return `<div class="card hi q ${enter ? 'enter' : ''}" id="review">
+  return `<div class="card hi q" id="review">
     <div class="day">Rückblick: ${dayLabel(d)}${more}</div>
     <h3>${q.q(dayWord(d))}</h3>
     <div class="reward">Ja bringt +${q.xp()} XP</div>
-    <div class="row"><button class="btn ghost" data-ans="0" data-hap>Nein</button><button class="btn" data-ans="1" data-hap>Ja!</button></div>
+    <div class="row"><button class="btn ghost" data-ans="0">Nein</button><button class="btn" data-ans="1">Ja!</button></div>
     <div class="dots">${qs.map((_, i) => `<i class="${i <= qi ? 'on' : ''}"></i>`).join('')}</div>
     <p class="soft" style="font-size:13px;margin:8px 0 0;text-align:center">Geht nur bis 4 Uhr nachts, danach verfällt der Tag.</p>
   </div>`;
@@ -436,12 +340,9 @@ function answer(yes, btn) {
   const d = pendingDays()[0]; if (!d) return;
   const a = state.days[d] || (state.days[d] = {}); const q = questionsFor(d).find(q => !answered(d, q.k));
   a[q.k] = yes;
-  if (yes) {
-    addXp(q.k + ':' + d, q.label, q.xp(), d); if (q.task && !q.task.daily) q.task.doneOn = d;
-    const T = flyXp(btn, q.xp()); hudHold = Date.now() + T; buzz(levelInfo().lv > state.lvSeen ? [30, 60, 30, 60, 80] : 15);
-    setTimeout(() => renderHud(true), T);
-  } else toast(q.k === 'smoke' ? 'Schon okay. Jeder Tag ist eine neue Chance ♥' : 'Kein Problem, das nächste Mal!');
-  qEnter = true; save(); render(); checkLevel();
+  if (yes) { addXp(q.k + ':' + d, q.label, q.xp(), d); floatXp(btn, q.xp()); if (q.task && !q.task.daily) q.task.doneOn = d; }
+  else toast(q.k === 'smoke' ? 'Schon okay. Jeder Tag ist eine neue Chance ♥' : 'Kein Problem, das nächste Mal!');
+  save(); render(); checkLevel();
 }
 function taskRows() {
   // Aufgaben werden nicht mehr hier abgehakt, sondern am nächsten Morgen im Rückblick abgefragt.
@@ -456,11 +357,11 @@ function taskRows() {
 function pathHtml() {
   const lv = levelInfo().lv; const from = Math.max(1, lv - 1), to = lv + 8; let h = '';
   for (let n = from; n <= to; n++) {
-    const gift = state.surprises.includes(n);
+    const gift = state.surprises.includes(n) || n === GAME_HINT_LEVEL;
     const magic = [...SCENES, ...AURAS].some(x => x.from === n && n > 1);
     h += `<div class="node ${n < lv ? 'past' : ''} ${n === lv ? 'now' : ''} ${gift ? 'gift' : ''}"><b>${n}</b>${gift ? `<span class="g">${n <= lv ? '🎁✓' : '🎁'}</span>` : n > lv ? `<span>${magic ? '✨ ' : ''}+1 ★</span>` : n === lv ? '<span>jetzt</span>' : '<span>✓</span>'}</div>`;
   }
-  const next = state.surprises.filter(l => l > lv).sort((a, b) => a - b)[0];
+  const next = [...state.surprises, GAME_HINT_LEVEL].filter(l => l > lv).sort((a, b) => a - b)[0];
   const glow = [...SCENES, ...AURAS].map(x => x.from).filter(l => l > lv).sort((a, b) => a - b)[0];
   return `<div class="path" id="path">${h}</div><p class="soft" style="margin:4px 2px 0;font-size:15px">Jedes Level bringt einen Stern für den Shop.${glow ? ` Bei Level ${glow} verwandelt sich etwas an dir ✨` : ''}${next ? ` Bei Level ${next} wartet eine Überraschung 🎁` : ''}</p>`;
 }
@@ -481,7 +382,6 @@ function renderHeute() {
     <div class="sec"><h2>Dein Weg</h2></div>
     <div class="card">${pathHtml()}</div>`;
   const p = $('#path'); if (p) { const now = p.querySelector('.now'); if (now) p.scrollLeft = now.offsetLeft - 70; }
-  hapticize(view);
 }
 async function onHeuteClick(e) {
   const b = e.target.closest('button'); if (!b) return;
@@ -636,8 +536,9 @@ function renderIch() {
     </div>
     <h3 style="margin:16px 0 4px">Deine Ketten 🔗</h3><p class="soft" style="font-size:14px;margin:0 0 4px">Tage am Stück, solange die Kette nicht reißt.</p>
     <div class="list">${chainsHtml()}</div></div>
-    <div class="card"><h2>Dein Look</h2><p style="margin:6px 0 0">Bühne: <b>${stageFor(li.lv).name}</b><br>Aura: <b>${AURAS[tierOf(AURAS, li.lv)].name || 'kommt ab Level ' + AURAS[1].from}</b></p><p class="soft" style="font-size:14px;margin:6px 0 0">Mit steigendem Level wird beides schöner. Die Bühne folgt der Tageszeit: Morgen, Tag, Abend und Nacht.</p></div>
+    <div class="card"><h2>Dein Look</h2><p style="margin:6px 0 0">Bühne: <b>${SCENES[tierOf(SCENES, li.lv)].name}</b><br>Aura: <b>${AURAS[tierOf(AURAS, li.lv)].name || 'kommt ab Level ' + AURAS[1].from}</b></p><p class="soft" style="font-size:14px;margin:6px 0 0">Mit steigendem Level wird beides schöner.</p></div>
     <div class="card"><h2>Überraschungen</h2><div class="gifts" style="margin-top:8px">
+      ${li.lv >= GAME_HINT_LEVEL ? `<div class="giftrow"><span class="g">🎮</span><div style="flex:1"><b>Level ${GAME_HINT_LEVEL}</b><br><span class="soft">Geheimtipp: Mini-Spiel</span></div><button class="btn ghost" data-a="gamehint">Ansehen</button></div>` : `<div class="giftrow"><span class="g">❔</span><div><b>Level ${GAME_HINT_LEVEL}</b><br><span class="soft">Was wohl hier wartet?</span></div></div>`}
       ${reached.map(l => { const r = (state.redeemed || {})[l]; return `<div class="giftrow"><span class="g">${r ? '💝' : '🎁'}</span><div style="flex:1"><b>Level ${l}</b><br><span class="soft">${r ? `eingelöst am ${new Date(r).toLocaleDateString('de-DE')}` : 'freigeschaltet'}</span></div><button class="btn ${r ? 'ghost' : ''}" data-a="voucher" data-l="${l}">${r ? 'Ansehen' : 'Einlösen'}</button></div>`; }).join('')}
       ${nextS.map(l => `<div class="giftrow"><span class="g">❔</span><div><b>Level ${l}</b><br><span class="soft">Was wohl hier wartet?</span></div></div>`).join('')}
       ${!reached.length && !nextS.length ? '<p class="empty">Gerade keine Überraschungen geplant.</p>' : ''}
@@ -660,6 +561,7 @@ function renderIch() {
 async function onIchClick(e) {
   const sec = e.target.closest('[data-secret]'); if (sec) return secretTap(sec);
   const a = e.target.closest('[data-a]')?.dataset.a; if (!a) return;
+  if (a === 'gamehint') { const s = sheet(`<h2>Rauchwolken pusten</h2>${gameHintHtml()}<div class="row"><button class="btn" data-x>Schließen</button></div>`, { center: true }); s.el.querySelector('[data-x]').onclick = () => s.close(); return; }
   if (a === 'since') {
     if (!(await askPin('Rauchfrei seit'))) return;
     const s = sheet(`<h2>Rauchfrei seit</h2><p class="soft">Tage vor dem ersten App-Start zählen für die Statistik, nicht für XP.</p><input type="date" id="sinceIn" max="${today()}" value="${state.setup.smokeFreeSince || state.setup.start}" style="width:100%;font:inherit;font-size:20px;min-height:52px;border-radius:14px;border:2px solid var(--line);background:var(--bg);color:var(--ink);padding:0 14px"><div class="row"><button class="btn ghost" data-x>Abbrechen</button><button class="btn" data-ok>Speichern</button></div>`);
@@ -800,7 +702,6 @@ function go(t) {
 function start() {
   $('#app').hidden = false; render(); checkLevel();
 }
-document.addEventListener('touchstart', () => {}, { passive: true }); // damit iOS :active (Eindrücken) zeigt
 $('#tabs').onclick = e => { const b = e.target.closest('button'); if (b) go(b.dataset.tab); };
 $('#starsBtn').onclick = () => go('shop');
 $('#tryonBack').onclick = () => { preview = null; updateTryon(); renderStage(); view.querySelectorAll('.item.on').forEach(x => x.classList.remove('on')); };
@@ -808,26 +709,13 @@ $('#tryonBuy').onclick = buyPreview;
 view.addEventListener('click', e => ({ heute: onHeuteClick, shop: onShopClick, schrank: onSchrankClick, ich: onIchClick })[tab](e));
 view.addEventListener('submit', e => { if (e.target.id === 'addForm') onAddTask(e); });
 
-// Atmen (ruhig, ca. 4 s pro Atemzug) und Blinzeln (ab und zu doppelt)
-let tick = 0;
-setInterval(() => {
-  if (document.hidden || $('#app').hidden) return;
-  tick++; if (!egg && tick % 2) return; // flüssiger, solange eine Überraschung läuft
-  if (tick % 2 === 0) frame++;
-  bob = calm.matches ? 0 : ((performance.now() % 4200) < 1900 ? 1 : 0);
-  renderStage();
-}, 70);
-(function blinkLoop() {
-  const once = (then) => { blink = true; renderStage(); setTimeout(() => { blink = false; renderStage(); then(); }, 130); };
-  setTimeout(() => once(() => Math.random() < 0.25 ? setTimeout(() => once(blinkLoop), 160) : blinkLoop()), 2600 + Math.random() * 3400);
-})();
+// Atmen und Blinzeln
+setInterval(() => { if (document.hidden || $('#app').hidden) return; frame++; if (frame % 7 === 0) bob = bob ? 0 : 1; renderStage(); }, 140);
+(function blinkLoop() { setTimeout(() => { blink = true; renderStage(); setTimeout(() => { blink = false; renderStage(); blinkLoop(); }, 140); }, 2500 + Math.random() * 3000); })();
 
 // Neuer Tag, wenn die App aus dem Hintergrund zurückkommt
 let lastDay = today();
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden || !state.setup) return;
-  if (today() !== lastDay) { lastDay = today(); render(); } else renderStage();
-});
+document.addEventListener('visibilitychange', () => { if (!document.hidden && state.setup && today() !== lastDay) { lastDay = today(); render(); } });
 
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});

@@ -2,6 +2,7 @@
 /* Geheimes Mini-Spiel „Rauchwolken pusten“: 5-mal schnell auf „rauchfreie Tage“ tippen.
    Graue Rauchwolken steigen auf – wegtippen, bevor sie oben ankommen. Herzen fangen bringt Extrapunkte und ein verlorenes Leben zurück.
    3 Leben, 45 Sekunden. Rekord wird in state.gameBest gespeichert (sonst nichts am Spielstand). */
+if (typeof buzz === 'undefined') var buzz = p => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
 const GAME_SECS = 45; // Wolken doppelt, Herzen vierfach so schnell wie zuerst (Chris)
 let GAME_W = 120;
 function smokeLayer(v) {

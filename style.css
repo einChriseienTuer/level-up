@@ -41,18 +41,9 @@ button{font:inherit;color:inherit}
 .tryon{position:relative;width:calc(100% - 20px);margin:8px 10px 10px;z-index:3;background:var(--card);border:2px solid var(--pink);border-radius:16px;padding:10px;display:grid;gap:8px;text-align:center}
 .tryon .row{display:flex;gap:8px;justify-content:center}
 
-.xpbox{margin:10px 18px 4px;position:relative}
+.xpbox{margin:10px 18px 4px}
 .xpbar{height:16px;border-radius:9px;background:var(--card);border:2px solid var(--line);overflow:hidden}
-.xpbar{position:relative}
-.xpbar i{position:relative;display:block;height:100%;width:0;overflow:hidden;background:repeating-linear-gradient(90deg,var(--pink) 0 8px,#ee9db8 8px 16px);transition:width .6s cubic-bezier(.2,.8,.2,1)}
-/* Glanz, der ab und zu über die Leiste läuft, und ein kräftiger Schimmer, wenn XP dazukommen */
-.xpbar i:after{content:"";position:absolute;top:0;bottom:0;left:-40%;width:30%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.75),transparent);transform:skewX(-20deg);animation:sheen 4.5s ease-in-out infinite}
-@keyframes sheen{0%,70%{left:-40%}100%{left:120%}}
-.xpbar.shine{animation:barpulse .7s ease-out}
-.xpbar.shine i{filter:brightness(1.25) saturate(1.2)}
-@keyframes barpulse{30%{transform:scaleY(1.35);box-shadow:0 0 14px 2px rgba(255,214,120,.85)}}
-.spk{position:absolute;z-index:5;width:5px;height:5px;margin:-2.5px 0 0 -2.5px;pointer-events:none;box-shadow:0 0 4px rgba(255,255,255,.9);animation:spk .8s ease-out forwards}
-@keyframes spk{0%{transform:translate(0,0) scale(1.4)}100%{transform:translate(var(--dx),var(--dy)) scale(.2);opacity:0}}
+.xpbar i{display:block;height:100%;width:0;background:repeating-linear-gradient(90deg,var(--pink) 0 8px,#ee9db8 8px 16px);transition:width .6s cubic-bezier(.2,.8,.2,1)}
 .xptext{display:flex;justify-content:space-between;gap:10px;font-size:14px;color:var(--soft);margin-top:4px}
 .xptext span:first-child{font-weight:700;color:var(--ink)}
 
@@ -172,11 +163,8 @@ ol.steps{padding-left:22px;margin:6px 0 0}ol.steps li{margin:4px 0}
 
 .toast{opacity:0;position:fixed;left:50%;top:calc(14px + var(--safeT));transform:translate(-50%,-140%);z-index:60;background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;font-weight:800;transition:transform .3s;pointer-events:none;max-width:90vw;text-align:center}
 .toast.on{opacity:1;transform:translate(-50%,0)}
-.float{position:fixed;left:0;top:0;z-index:40;font-family:"Jersey 15";font-weight:700;font-size:30px;line-height:1;white-space:nowrap;color:var(--pinkDk);pointer-events:none;text-shadow:0 2px 0 #fff,0 0 10px rgba(255,214,120,.9);will-change:transform}
-.float.rise{animation:float 1.1s ease-out forwards}
+.float{position:fixed;z-index:40;font-family:"Jersey 15";font-weight:700;font-size:26px;color:var(--pinkDk);pointer-events:none;animation:float 1.1s ease-out forwards;text-shadow:0 2px 0 #fff}
 @keyframes float{to{transform:translateY(-70px);opacity:0}}
-.trail{position:fixed;z-index:39;width:6px;height:6px;margin:-3px 0 0 -3px;background:#fff6c8;box-shadow:0 0 6px #ffd27a;pointer-events:none;animation:trail .6s ease-out forwards}
-@keyframes trail{to{transform:scale(.2) translateY(8px);opacity:0}}
 .confetti{position:fixed;width:8px;height:8px;z-index:55;pointer-events:none;animation:fall 1.6s ease-in forwards}
 @keyframes fall{to{transform:translateY(105vh) rotate(540deg)}}
 
@@ -188,23 +176,6 @@ ol.steps{padding-left:22px;margin:6px 0 0}ol.steps li{margin:4px 0}
 .giftrow span{overflow-wrap:anywhere}.giftrow .btn{min-height:44px;padding:0 14px;flex:none}
 .stat.money{grid-column:1/-1;background:color-mix(in srgb,var(--mint) 16%,var(--card))}
 .stat.money b{color:var(--mint)}
-
-/* ---------- Tipp-Gefühl: Knöpfe drücken sich ein und federn zurück ---------- */
-.btn,.item,.pad button,.pill,.seg span,.badge.stars,.tabs button,.link,.node{transition:transform .14s cubic-bezier(.3,1.6,.5,1),box-shadow .14s,background-color .14s}
-.btn:active{transform:translateY(3px) scale(.97);box-shadow:0 0 0 var(--pinkDk)}
-.btn.ghost:active{transform:translateY(2px) scale(.96)}
-.item:active,.pad button:active,.pill:active,.badge.stars:active,.seg span:active,.link:active{transform:scale(.93)}
-.tabs button:active{transform:scale(.9)}
-.tabs .ti{transition:transform .2s cubic-bezier(.3,1.6,.5,1)}
-.tabs button[aria-current=page] .ti{transform:translateY(-2px) scale(1.12)}
-.pop{animation:pop .45s cubic-bezier(.3,1.8,.5,1)}
-@keyframes pop{40%{transform:scale(1.25)}}
-.q.enter{animation:qin .32s cubic-bezier(.2,1.2,.4,1)}
-@keyframes qin{from{transform:translateX(40px) scale(.97);opacity:0}}
-/* unsichtbarer Schalter für das iPhone-Ticken (Haptik) */
-.hap{position:absolute;inset:0;touch-action:manipulation;-webkit-tap-highlight-color:transparent;cursor:pointer}
-.hap input{position:absolute;width:1px;height:1px;margin:0;visibility:hidden}
-[data-hap]{position:relative}
 
 /* ---------- Geheimes Spiel: Rauchwolken pusten ---------- */
 .stat[data-secret]{cursor:pointer;-webkit-user-select:none;user-select:none}
