@@ -538,10 +538,11 @@ function renderIch() {
     <div class="list">${chainsHtml()}</div></div>
     <div class="card"><h2>Dein Look</h2><p style="margin:6px 0 0">Bühne: <b>${SCENES[tierOf(SCENES, li.lv)].name}</b><br>Aura: <b>${AURAS[tierOf(AURAS, li.lv)].name || 'kommt ab Level ' + AURAS[1].from}</b></p><p class="soft" style="font-size:14px;margin:6px 0 0">Mit steigendem Level wird beides schöner.</p></div>
     <div class="card"><h2>Überraschungen</h2><div class="gifts" style="margin-top:8px">
-      ${li.lv >= GAME_HINT_LEVEL ? `<div class="giftrow"><span class="g">🎮</span><div style="flex:1"><b>Level ${GAME_HINT_LEVEL}</b><br><span class="soft">Geheimtipp: Mini-Spiel</span></div><button class="btn ghost" data-a="gamehint">Ansehen</button></div>` : `<div class="giftrow"><span class="g">❔</span><div><b>Level ${GAME_HINT_LEVEL}</b><br><span class="soft">Was wohl hier wartet?</span></div></div>`}
-      ${reached.map(l => { const r = (state.redeemed || {})[l]; return `<div class="giftrow"><span class="g">${r ? '💝' : '🎁'}</span><div style="flex:1"><b>Level ${l}</b><br><span class="soft">${r ? `eingelöst am ${new Date(r).toLocaleDateString('de-DE')}` : 'freigeschaltet'}</span></div><button class="btn ${r ? 'ghost' : ''}" data-a="voucher" data-l="${l}">${r ? 'Ansehen' : 'Einlösen'}</button></div>`; }).join('')}
-      ${nextS.map(l => `<div class="giftrow"><span class="g">❔</span><div><b>Level ${l}</b><br><span class="soft">Was wohl hier wartet?</span></div></div>`).join('')}
-      ${!reached.length && !nextS.length ? '<p class="empty">Gerade keine Überraschungen geplant.</p>' : ''}
+      ${[...new Set([...state.surprises, GAME_HINT_LEVEL])].sort((a, b) => a - b).map(l => {
+        if (l > li.lv) return `<div class="giftrow"><span class="g">❔</span><div><b>Level ${l}</b><br><span class="soft">Was wohl hier wartet?</span></div></div>`;
+        if (l === GAME_HINT_LEVEL && !state.surprises.includes(l)) return `<div class="giftrow"><span class="g">🎮</span><div style="flex:1"><b>Level ${l}</b><br><span class="soft">Geheimtipp: Mini-Spiel</span></div><button class="btn ghost" data-a="gamehint">Ansehen</button></div>`;
+        const r = (state.redeemed || {})[l]; return `<div class="giftrow"><span class="g">${r ? '💝' : '🎁'}</span><div style="flex:1"><b>Level ${l}</b><br><span class="soft">${r ? `eingelöst am ${new Date(r).toLocaleDateString('de-DE')}` : 'freigeschaltet'}</span></div><button class="btn ${r ? 'ghost' : ''}" data-a="voucher" data-l="${l}">${r ? 'Ansehen' : 'Einlösen'}</button></div>`;
+      }).join('')}
     </div></div>
     <div class="card"><h2>Verlauf</h2><div class="list" style="margin-top:6px">${hist}</div></div>
     <div class="card ${old ? 'hi' : ''}"><h2>Sicherung</h2><p class="soft">Alles ist nur auf diesem iPhone gespeichert. Mit „Sichern“ bekommst du einen Code mit deinem ganzen Spielstand. Kopier ihn und leg ihn z. B. in einer Notiz in iCloud ab. ${bk}</p>
