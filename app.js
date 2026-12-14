@@ -16,6 +16,7 @@ const PIN = '31415';
 // Erst nach Erreichen des Levels sichtbar (Mehr → Überraschungen → Einlösen).
 const SURPRISE_TEXT = { 5: 'RWlubWFsJTIwQmx1bWVuJTIwZiVDMyVCQ3IlMjBkaWNo', 10: 'RWluZSUyME1hc3NhZ2UlMjBmJUMzJUJDciUyMGRpY2glMkMlMjBiZWklMjBkZWluZW0lMjBMaWVibGluZ3NtYXNzYWdlbGFkZW4=', 40: 'RWluJTIwUGFhciUyMGVjaHRlJTIwZ29sZGVuZSUyME9ocnN0ZWNrZXIlMjBmJUMzJUJDciUyMGRpY2g=' };
 const surpriseText = l => SURPRISE_TEXT[l] ? decodeURIComponent(atob(SURPRISE_TEXT[l])) : 'Eine Überraschung von Chris';
+const GAME_HINT_LEVEL = 7;      // Überraschung: Geheimtipp, wie man das Spiel „Rauchwolken pusten“ öffnet (Chris 2026-12-14)
 const START_STARS = 3;            // Sterne zum Start, damit sie den Shop gleich ausprobieren kann
 const XP_SMOKE = 25; // fest pro rauchfreiem Tag (Chris 2026-12-05)
 const XP_BED = 20, XP_SWEET = 50, XP_SERUM = 10;
@@ -252,6 +253,8 @@ function checkLevel() {
     state.surprises.filter(l => l > from && l <= lv && !state.surpriseShown.includes(l)).sort((a, b) => a - b).forEach(l => { state.surpriseShown.push(l); queue.push({ type: 'surprise', lv: l }); });
     save();
   }
+  // Geheimtipp zum Spiel: einmalig, sobald Level 7 erreicht ist (auch wenn sie schon darüber ist)
+  if (lv >= GAME_HINT_LEVEL && !state.gameHintShown && !queue.some(q => q.type === 'gamehint')) queue.push({ type: 'gamehint' });
   showQueue();
 }
 function showQueue() {
@@ -272,6 +275,10 @@ function showQueue() {
       s.el.querySelector('[data-x]').onclick = () => s.close();
       s.el.querySelector('[data-ok]').onclick = () => { s.close(); go('shop'); };
     }, 1500);
+  } else if (q.type === 'gamehint') {
+    confetti(); state.gameHintShown = true; save();
+    const s = sheet(`<div class="big">🎁</div><h2>Eine Überraschung!</h2><p>Mit Level ${GAME_HINT_LEVEL} hast du ein geheimes Mini-Spiel freigeschaltet: <b>Rauchwolken pusten</b>.</p>${gameHintHtml()}<div class="row"><button class="btn" data-x>Verstanden ♥</button></div>`, { center: true, onClose: () => setTimeout(showQueue, 300) });
+    s.el.querySelector('[data-x]').onclick = () => s.close();
   } else {
     confetti();
     const s = sheet(`<div class="big">🎁</div><h2>Eine Überraschung!</h2><p>Mit Level ${q.lv} hast du eine echte Überraschung freigeschaltet. Pack sie aus!</p><div class="row"><button class="btn ghost" data-x>Später</button><button class="btn" data-ok>Auspacken</button></div>`, { center: true, onClose: () => { if (!unpack) setTimeout(showQueue, 300); } });
@@ -280,6 +287,8 @@ function showQueue() {
     s.el.querySelector('[data-ok]').onclick = () => { unpack = true; s.close(); setTimeout(() => showVoucher(q.lv), 250); };
   }
 }
+
+function gameHintHtml() { return `<div class="voucher" style="margin:10px 0"><div class="px soft">Geheimtipp</div><p style="margin:6px 0 0">Geh auf <b>Mehr</b> und tippe <b>5-mal schnell hintereinander</b> auf die Zahl deiner <b>rauchfreien Tage</b>. Dann öffnet sich das Spiel.</p></div>`; }
 
 /* ---------------- Tab: Heute ---------------- */
 function pendingDays() {
@@ -348,11 +357,11 @@ function taskRows() {
 function pathHtml() {
   const lv = levelInfo().lv; const from = Math.max(1, lv - 1), to = lv + 8; let h = '';
   for (let n = from; n <= to; n++) {
-    const gift = state.surprises.includes(n);
+    const gift = state.surprises.includes(n) || n === GAME_HINT_LEVEL;
     const magic = [...SCENES, ...AURAS].some(x => x.from === n && n > 1);
     h += `<div class="node ${n < lv ? 'past' : ''} ${n === lv ? 'now' : ''} ${gift ? 'gift' : ''}"><b>${n}</b>${gift ? `<span class="g">${n <= lv ? '🎁✓' : '🎁'}</span>` : n > lv ? `<span>${magic ? '✨ ' : ''}+1 ★</span>` : n === lv ? '<span>jetzt</span>' : '<span>✓</span>'}</div>`;
   }
-  const next = state.surprises.filter(l => l > lv).sort((a, b) => a - b)[0];
+  const next = [...state.surprises, GAME_HINT_LEVEL].filter(l => l > lv).sort((a, b) => a - b)[0];
   const glow = [...SCENES, ...AURAS].map(x => x.from).filter(l => l > lv).sort((a, b) => a - b)[0];
   return `<div class="path" id="path">${h}</div><p class="soft" style="margin:4px 2px 0;font-size:15px">Jedes Level bringt einen Stern für den Shop.${glow ? ` Bei Level ${glow} verwandelt sich etwas an dir ✨` : ''}${next ? ` Bei Level ${next} wartet eine Überraschung 🎁` : ''}</p>`;
 }
@@ -520,7 +529,7 @@ function renderIch() {
   view.innerHTML = `
     <div class="card"><h2>Deine Erfolge</h2><div class="stats" style="margin-top:10px">
       <div class="stat"><b>${li.xp}</b><span>XP insgesamt</span></div>
-      <div class="stat"><b>${s.free}</b><span>rauchfreie Tage</span></div>
+      <div class="stat" data-secret><b>${s.free}</b><span>rauchfreie Tage</span></div>
       <div class="stat"><b>${s.streak}</b><span>Tage am Stück rauchfrei${s.best > s.streak ? ` · Rekord ${s.best}` : ''}</span></div>
       <div class="stat"><b>${s.saved}</b><span>Zigaretten nicht geraucht</span></div>
       <div class="stat money"><b>${(s.saved * (state.packPrice || 7.8) / (state.packSize || 20)).toLocaleString('de-DE', { style: 'currency', currency: 'EUR' })}</b><span>gespartes Geld, weil du nicht mehr rauchst 💶</span></div>
@@ -529,9 +538,11 @@ function renderIch() {
     <div class="list">${chainsHtml()}</div></div>
     <div class="card"><h2>Dein Look</h2><p style="margin:6px 0 0">Bühne: <b>${SCENES[tierOf(SCENES, li.lv)].name}</b><br>Aura: <b>${AURAS[tierOf(AURAS, li.lv)].name || 'kommt ab Level ' + AURAS[1].from}</b></p><p class="soft" style="font-size:14px;margin:6px 0 0">Mit steigendem Level wird beides schöner.</p></div>
     <div class="card"><h2>Überraschungen</h2><div class="gifts" style="margin-top:8px">
-      ${reached.map(l => { const r = (state.redeemed || {})[l]; return `<div class="giftrow"><span class="g">${r ? '💝' : '🎁'}</span><div style="flex:1"><b>Level ${l}</b><br><span class="soft">${r ? `eingelöst am ${new Date(r).toLocaleDateString('de-DE')}` : 'freigeschaltet'}</span></div><button class="btn ${r ? 'ghost' : ''}" data-a="voucher" data-l="${l}">${r ? 'Ansehen' : 'Einlösen'}</button></div>`; }).join('')}
-      ${nextS.map(l => `<div class="giftrow"><span class="g">❔</span><div><b>Level ${l}</b><br><span class="soft">Was wohl hier wartet?</span></div></div>`).join('')}
-      ${!reached.length && !nextS.length ? '<p class="empty">Gerade keine Überraschungen geplant.</p>' : ''}
+      ${[...new Set([...state.surprises, GAME_HINT_LEVEL])].sort((a, b) => a - b).map(l => {
+        if (l > li.lv) return `<div class="giftrow"><span class="g">❔</span><div><b>Level ${l}</b><br><span class="soft">Was wohl hier wartet?</span></div></div>`;
+        if (l === GAME_HINT_LEVEL && !state.surprises.includes(l)) return `<div class="giftrow"><span class="g">🎮</span><div style="flex:1"><b>Level ${l}</b><br><span class="soft">Geheimtipp: Mini-Spiel</span></div><button class="btn ghost" data-a="gamehint">Ansehen</button></div>`;
+        const r = (state.redeemed || {})[l]; return `<div class="giftrow"><span class="g">${r ? '💝' : '🎁'}</span><div style="flex:1"><b>Level ${l}</b><br><span class="soft">${r ? `eingelöst am ${new Date(r).toLocaleDateString('de-DE')}` : 'freigeschaltet'}</span></div><button class="btn ${r ? 'ghost' : ''}" data-a="voucher" data-l="${l}">${r ? 'Ansehen' : 'Einlösen'}</button></div>`;
+      }).join('')}
     </div></div>
     <div class="card"><h2>Verlauf</h2><div class="list" style="margin-top:6px">${hist}</div></div>
     <div class="card ${old ? 'hi' : ''}"><h2>Sicherung</h2><p class="soft">Alles ist nur auf diesem iPhone gespeichert. Mit „Sichern“ bekommst du einen Code mit deinem ganzen Spielstand. Kopier ihn und leg ihn z. B. in einer Notiz in iCloud ab. ${bk}</p>
@@ -549,7 +560,9 @@ function renderIch() {
     <p class="soft" style="text-align:center;font-size:13px;margin-top:18px">Level Up · Datenformat ${SCHEMA}</p>`;
 }
 async function onIchClick(e) {
+  const sec = e.target.closest('[data-secret]'); if (sec) return secretTap(sec);
   const a = e.target.closest('[data-a]')?.dataset.a; if (!a) return;
+  if (a === 'gamehint') { const s = sheet(`<h2>Rauchwolken pusten</h2>${gameHintHtml()}<div class="row"><button class="btn" data-x>Schließen</button></div>`, { center: true }); s.el.querySelector('[data-x]').onclick = () => s.close(); return; }
   if (a === 'since') {
     if (!(await askPin('Rauchfrei seit'))) return;
     const s = sheet(`<h2>Rauchfrei seit</h2><p class="soft">Tage vor dem ersten App-Start zählen für die Statistik, nicht für XP.</p><input type="date" id="sinceIn" max="${today()}" value="${state.setup.smokeFreeSince || state.setup.start}" style="width:100%;font:inherit;font-size:20px;min-height:52px;border-radius:14px;border:2px solid var(--line);background:var(--bg);color:var(--ink);padding:0 14px"><div class="row"><button class="btn ghost" data-x>Abbrechen</button><button class="btn" data-ok>Speichern</button></div>`);
