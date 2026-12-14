@@ -1,6 +1,6 @@
 'use strict';
 /* Geheimes Mini-Spiel „Rauchwolken pusten“: 5-mal schnell auf „rauchfreie Tage“ tippen.
-   Graue Rauchwolken steigen auf – wegtippen, bevor sie oben ankommen. Herzen fangen bringt Extrapunkte.
+   Graue Rauchwolken steigen auf – wegtippen, bevor sie oben ankommen. Herzen fangen bringt Extrapunkte und ein verlorenes Leben zurück.
    3 Leben, 45 Sekunden. Rekord wird in state.gameBest gespeichert (sonst nichts am Spielstand). */
 const GAME_SECS = 45; // Wolken doppelt, Herzen vierfach so schnell wie zuerst (Chris)
 let GAME_W = 120;
@@ -24,7 +24,7 @@ function openSmokeGame() {
     <div class="gHud px"><span class="gLives"></span><span class="gScore">0</span><span class="gTime"></span></div>
     <button class="gClose" aria-label="Spiel schließen">✕</button>
     <div class="gPanel"><div class="px gTitle">Rauchwolken pusten</div>
-      <p>Tipp die Rauchwolken weg, bevor sie oben ankommen. Fang die Herzen, die bringen Extrapunkte. Du hast 3 Leben.</p>
+      <p>Tipp die Rauchwolken weg, bevor sie oben ankommen. Fang die Herzen: Sie bringen Extrapunkte und ein verlorenes Leben zurück. Du hast 3 Leben.</p>
       <p class="soft gBest"></p><button class="btn wide gGo">Los geht's</button></div>`;
   document.body.appendChild(box);
   const cv = box.querySelector('canvas'), cx = cv.getContext('2d');
@@ -44,10 +44,15 @@ function openSmokeGame() {
     cx.fillStyle = g; cx.fillRect(0, 0, GAME_W, H);
     cx.fillStyle = 'rgba(228,138,168,.35)'; cx.fillRect(0, 6, GAME_W, 1); // Ziellinie oben
   };
-  const spawn = (el) => {
-    const isHeart = Math.random() < 0.16, w = isHeart ? 9 : 18;
+  // Tempo: Wolken doppelt, Herzen vierfach so schnell wie im Erstentwurf; jede 5. Wolke so schnell wie ein Herz,
+  // zwei „Turbo-Wolken“ pro Spiel mit 1,5-fachem Herztempo (Chris)
+  let turbo = [];
+  const heartSpeed = el => (22 + Math.random() * 8 + el * 0.55) * 4;
+  const spawn = (el, forceTurbo) => {
+    const isHeart = !forceTurbo && Math.random() < 0.16, w = isHeart ? 9 : 18;
+    const sp = isHeart ? heartSpeed(el) : forceTurbo ? heartSpeed(el) * 1.5 : Math.random() < 0.2 ? heartSpeed(el) : (14 + Math.random() * 8 + el * 0.55) * 2;
     objs.push({ heart: isHeart, v: Math.floor(Math.random() * 3), x: 2 + Math.random() * (GAME_W - w - 4), y: H + 4, w, h: isHeart ? 8 : 14,
-      sp: ((isHeart ? 22 : 14) + Math.random() * 8 + el * 0.55) * (isHeart ? 4 : 2), ph: Math.random() * 6 });
+      sp, ph: Math.random() * 6 });
   };
   const poof = (x, y, col, n = 10) => { for (let i = 0; i < n; i++) { const a = Math.PI * 2 * i / n; fx.push({ x, y, vx: Math.cos(a) * 26, vy: Math.sin(a) * 26, t: 0, col }); } };
   const pop = (x, y, txt, col) => fx.push({ x, y, txt, col, t: 0, vy: -16, vx: 0 });
@@ -55,6 +60,7 @@ function openSmokeGame() {
     const dt = Math.min(0.05, (now - last) / 1000 || 0); last = now;
     const el = (now - t0) / 1000;
     if (el >= GAME_SECS || lives <= 0) return end();
+    if (turbo.length && el >= turbo[0]) { turbo.shift(); spawn(el, true); }
     spawnT -= dt; if (spawnT <= 0) { spawn(el); spawnT = Math.max(0.38, 1.15 - el * 0.018) * (0.7 + Math.random() * 0.6); }
     objs.forEach(o => { o.y -= o.sp * dt; o.x += Math.sin(now / 500 + o.ph) * dt * 6; });
     objs = objs.filter(o => {
@@ -74,6 +80,7 @@ function openSmokeGame() {
     hud(); raf = requestAnimationFrame(loop);
   }
   function start() {
+    turbo = [6 + Math.random() * 15, 22 + Math.random() * 18].sort((a, b) => a - b);
     objs = []; fx = []; score = 0; lives = 3; spawnT = 0.3; run = true;
     box.querySelector('.gPanel').hidden = true; t0 = last = performance.now(); hud(); raf = requestAnimationFrame(loop);
   }
@@ -94,7 +101,7 @@ function openSmokeGame() {
     const hit = objs.filter(o => x > o.x - 6 && x < o.x + o.w + 6 && y > o.y - 6 && y < o.y + o.h + 6).sort((a, b) => b.heart - a.heart)[0];
     if (!hit) return;
     objs.splice(objs.indexOf(hit), 1);
-    if (hit.heart) { score += 3; poof(hit.x + 4, hit.y + 4, '#ff7fa8', 12); pop(hit.x + 4, hit.y, '+3', '#d9507e'); buzz([10, 30, 10]); }
+    if (hit.heart) { score += 3; const gain = lives < 3; if (gain) lives++; poof(hit.x + 4, hit.y + 4, '#ff7fa8', 12); pop(hit.x + 4, hit.y, gain ? '+3 ♥' : '+3', '#d9507e'); buzz([10, 30, 10]); }
     else { score += 1; poof(hit.x + 9, hit.y + 7, '#ffffff', 10); pop(hit.x + 9, hit.y, '+1', '#7d6880'); buzz(8); }
   });
   const close = () => { run = false; cancelAnimationFrame(raf); removeEventListener('resize', size); box.remove(); };
