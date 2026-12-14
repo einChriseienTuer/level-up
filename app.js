@@ -161,7 +161,7 @@ function drawStage(canvas, look, lv, { blink = false, bob = 0, phase, chris = fa
   ambient(cx, s, st);
   if (chris) {
     // er steht hinten neben ihr, atmet im eigenen Takt
-    const cb = calm.matches ? 0 : ((performance.now() + 1300) % 4600 < 2100 ? 1 : 0), cv = chrisCanvas(frame % 41 === 0 ? 'blink' : 'open'), Y = 88;
+    const cb = calm.matches ? 0 : ((performance.now() + 1300) % 4600 < 2100 ? 1 : 0), cv = chrisCanvas(frame % 41 === 40 ? 'blink' : 'open'), Y = 88;
     const ox = -4 * s; // ein Stück hinter ihr
     cx.drawImage(cv, 0, Y - 1, SW, SH - Y + 1, ox, (Y - 1) * s, SW * s, (SH - Y + 1) * s);
     cx.drawImage(cv, 0, 0, SW, Y, ox, -cb * s, SW * s, Y * s);
@@ -218,7 +218,9 @@ function renderStage() {
   const look = preview ? preview.look : state.look, lv = levelInfo().lv;
   const sig = JSON.stringify(validLook(look)) + stageFor(lv).key + '|' + lv;
   if (sig !== stageSig) { if (stageSig) rollChris(); stageSig = sig; }
-  drawStage($('#avatar'), look, lv, { blink, bob, chris: chrisOn && !preview });
+  const cv = $('#avatar');
+  drawStage(cv, look, lv, { blink, bob, chris: chrisOn && !preview });
+  if (!calm.matches) drawEggs(cv.getContext('2d'), cv.width / SW, stageFor(lv).phase);
 }
 // XP-Leiste: füllt sich animiert, zählt hoch und glitzert. Während XP noch fliegen, wartet sie (hudHold).
 let hudShown = null, hudHold = 0;
@@ -888,17 +890,24 @@ function start() {
 document.addEventListener('touchstart', () => {}, { passive: true }); // damit iOS :active (Eindrücken) zeigt
 $('#tabs').onclick = e => { const b = e.target.closest('button'); if (b) go(b.dataset.tab); };
 $('#starsBtn').onclick = () => go('shop');
+$('#avatar').addEventListener('click', e => {
+  const r = e.currentTarget.getBoundingClientRect();
+  if (eggTap((e.clientX - r.left) / r.width * SW, (e.clientY - r.top) / r.height * SH)) { buzz(10); toast('Miau ♥'); }
+});
 $('#tryonBack').onclick = () => { preview = null; updateTryon(); renderStage(); view.querySelectorAll('.item.on').forEach(x => x.classList.remove('on')); };
 $('#tryonBuy').onclick = buyPreview;
 view.addEventListener('click', e => ({ heute: onHeuteClick, shop: onShopClick, schrank: onSchrankClick, ich: onIchClick })[tab](e));
 view.addEventListener('submit', e => { if (e.target.id === 'addForm') onAddTask(e); });
 
 // Atmen (ruhig, ca. 4 s pro Atemzug) und Blinzeln (ab und zu doppelt)
+let tick = 0;
 setInterval(() => {
-  if (document.hidden || $('#app').hidden) return; frame++;
+  if (document.hidden || $('#app').hidden) return;
+  tick++; if (!egg && tick % 2) return; // flüssiger, solange eine Überraschung läuft
+  if (tick % 2 === 0) frame++;
   bob = calm.matches ? 0 : ((performance.now() % 4200) < 1900 ? 1 : 0);
   renderStage();
-}, 140);
+}, 70);
 (function blinkLoop() {
   const once = (then) => { blink = true; renderStage(); setTimeout(() => { blink = false; renderStage(); then(); }, 130); };
   setTimeout(() => once(() => Math.random() < 0.25 ? setTimeout(() => once(blinkLoop), 160) : blinkLoop()), 2600 + Math.random() * 3400);
