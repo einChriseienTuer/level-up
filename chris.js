@@ -47,9 +47,9 @@ function chrisLayer(blink) {
     const head = dx * dx + dy * dy <= 1.0, chin = ((x - 128) / 8.6) ** 2 + ((y - 27) / 5.6) ** 2 <= 1;
     if (!(head || chin)) return false;
     const ax = Math.abs(x - 128);
-    if (y < 18) return false;
-    if (y < 23) return ax >= 8;              // Koteletten
-    if (y < 25) return ax >= 6;              // Wangenlinie
+    if (y < 22) return false;                // erst ab Unterkante der Ohren
+    if (y < 25) return ax >= 7;              // Wangenlinie
+    if (y < 26) return ax >= 6 || ax <= 4;
     return true;
   };
   for (let y = 18; y <= 33; y++) for (let x = 116; x <= 140; x++) if (inBeard(x, y)) {
@@ -57,10 +57,11 @@ function chrisLayer(blink) {
     L.px(x, y, g ? CP.grey : (x * 3 + y) % 5 === 0 ? CP.beardMid : CP.beard);
   }
   L.outline(CP.ol);
-  // Schnurrbart und Mund (geschlossenes, ruhiges Lächeln)
-  L.rect(124, 24, 132, 25, CP.beard); L.px(123, 25, CP.beard); L.px(133, 25, CP.beard); L.px(126, 24, CP.beardMid); L.px(131, 24, CP.grey);
-  L.rect(125, 26, 131, 26, CP.lipDk); L.px(124, 25, CP.lipDk); L.px(132, 25, CP.lipDk);
-  L.rect(126, 27, 130, 27, CP.lip); L.px(127, 28, CP.beardMid); L.px(129, 28, CP.beardMid);
+  // Schnurrbart (kurz) und deutliches, geschlossenes Lächeln mit hochgezogenen Mundwinkeln
+  L.rect(125, 24, 131, 24, CP.beard); L.px(127, 24, CP.beardMid); L.px(130, 24, CP.grey);
+  L.rect(125, 26, 131, 26, CP.lipDk); L.px(124, 25, CP.lipDk); L.px(132, 25, CP.lipDk); L.px(123, 24, CP.lipDk); L.px(133, 24, CP.lipDk);
+  L.rect(126, 27, 130, 27, CP.lip); L.px(125, 25, CP.skin); L.px(131, 25, CP.skin); L.rect(126, 25, 130, 25, CP.skinHi);
+  L.px(122, 22, CP.skinHi); L.px(134, 22, CP.skinHi); // Lachbäckchen
   // Nase: breiter Nasenrücken, Nasenflügel
   L.px(129, 19, CP.skinSh); L.px(129, 20, CP.skinSh); L.px(129, 21, CP.skinSh);
   L.px(126, 22, CP.skinSh); L.px(127, 23, CP.skinSh); L.px(128, 23, CP.skinSh); L.px(129, 23, CP.skinSh); L.px(130, 22, CP.skinSh); L.px(131, 22, CP.skinSh);

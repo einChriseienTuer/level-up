@@ -1,6 +1,7 @@
 'use strict';
 /* Kleine Überraschungen auf der Bühne: ab und zu läuft eine Katze durchs Bild (antippen → Herz),
-   tagsüber flattern Schmetterlinge vorbei, nachts schweben Glühwürmchen. Braucht Layer, rng, SW, SH. */
+   tagsüber und abends flattern Schmetterlinge vorbei. Braucht Layer, rng, SW, SH. */
+const CAT_SCALE = 2; // Katze doppelt so groß (Chris)
 const EGG_FIRST = [8, 25], EGG_EVERY = [45, 120]; // Sekunden bis zum ersten bzw. nächsten Auftritt
 function catLayer(step, blink) {
   const L = new Layer(22, 15), G = '#a39aa3', g = '#d2cbd2', d = '#756b74', K = '#3a3238', P = '#f2a3b5';
@@ -42,7 +43,7 @@ eggSchedule(EGG_FIRST);
 function eggStart(type, phase) {
   const now = performance.now(), dir = Math.random() < 0.5 ? 1 : -1;
   if (!type) {
-    const pool = phase === 'nacht' ? ['cat', 'fireflies'] : ['cat', 'butterflies'];
+    const pool = phase === 'nacht' ? ['cat'] : ['cat', 'butterflies'];
     type = pool[Math.floor(Math.random() * pool.length)];
   }
   if (type === 'cat') egg = { type, t0: now, dir, dur: 16000, pauseAt: 0.3 + Math.random() * 0.35 };
@@ -50,7 +51,6 @@ function eggStart(type, phase) {
     const cols = [['#ffb3cf', '#f08ab0'], ['#d8c4ff', '#b49be8'], ['#fff0a0', '#ffd25e'], ['#a9e4f5', '#7cc6e6']];
     egg = { type, t0: now, dur: 11000, list: [0, 1].slice(0, 1 + (Math.random() < 0.6 ? 1 : 0)).map(i => ({ dir: i ? -dir : dir, y: 25 + Math.random() * 55, ph: Math.random() * 6, col: cols[Math.floor(Math.random() * cols.length)], delay: i * 1500 })) };
   }
-  if (type === 'fireflies') egg = { type, t0: now, dur: 14000, list: Array.from({ length: 7 }, () => ({ x: 10 + Math.random() * 160, y: 50 + Math.random() * 80, ph: Math.random() * 6, sp: 0.6 + Math.random() }) ) };
 }
 // Position der Katze in Bühnenpixeln (für Antippen)
 function catPos(now) {
@@ -58,8 +58,8 @@ function catPos(now) {
   const pause = 0.14; // Anteil der Zeit, in der sie stehen bleibt und schaut
   let walkT = t < e.pauseAt ? t : t < e.pauseAt + pause ? e.pauseAt : t - pause;
   walkT = walkT / (1 - pause);
-  const x = e.dir > 0 ? -24 + walkT * (SW + 30) : SW + 2 - walkT * (SW + 30);
-  return { x, y: 133, walking: !(t >= e.pauseAt && t < e.pauseAt + pause) };
+  const W = 22 * CAT_SCALE, x = e.dir > 0 ? -W - 2 + walkT * (SW + W + 4) : SW + 2 - walkT * (SW + W + 4);
+  return { x, y: 147 - 15 * CAT_SCALE, walking: !(t >= e.pauseAt && t < e.pauseAt + pause) };
 }
 function drawEggs(cx, s, phase) {
   const now = performance.now();
@@ -71,11 +71,12 @@ function drawEggs(cx, s, phase) {
     const p = catPos(now), step = p.walking ? Math.floor(now / 180) % 2 : 0, blink = !p.walking && Math.floor(now / 300) % 5 === 0;
     const c = eggCanvas('cat' + step + blink, () => catLayer(step, blink));
     cx.save();
-    if (e.dir < 0) { cx.translate((Math.round(p.x) + c.width) * s, 0); cx.scale(-1, 1); cx.drawImage(c, 0, p.y * s, c.width * s, c.height * s); }
-    else cx.drawImage(c, Math.round(p.x) * s, p.y * s, c.width * s, c.height * s);
+    const k = s * CAT_SCALE;
+    if (e.dir < 0) { cx.translate(Math.round(p.x) * s + c.width * k, 0); cx.scale(-1, 1); cx.drawImage(c, 0, p.y * s, c.width * k, c.height * k); }
+    else cx.drawImage(c, Math.round(p.x) * s, p.y * s, c.width * k, c.height * k);
     cx.restore();
     if (now - eggHeart < 1400) {
-      const hy = p.y - 8 - (now - eggHeart) / 140, hx = Math.round(p.x) + (e.dir > 0 ? 15 : 3);
+      const hy = p.y - 8 - (now - eggHeart) / 140, hx = Math.round(p.x) + (e.dir > 0 ? 15 : 3) * CAT_SCALE;
       cx.fillStyle = '#ff7fa8';
       ['.X.X.', 'XXXXX', 'XXXXX', '.XXX.', '..X..'].forEach((r, yy) => [...r].forEach((ch, xx) => { if (ch === 'X') cx.fillRect((hx + xx) * s, Math.round(hy + yy) * s, s, s); }));
     }
@@ -88,17 +89,11 @@ function drawEggs(cx, s, phase) {
     const c = eggCanvas('bf' + open + b.col[0], () => butterflyLayer(open, b.col));
     cx.drawImage(c, Math.round(x) * s, Math.round(y) * s, c.width * s, c.height * s);
   });
-  if (e.type === 'fireflies') e.list.forEach((f, i) => {
-    const fade = Math.min(1, t * 6, (1 - t) * 6), glowA = (0.5 + 0.5 * Math.sin(now / 400 * f.sp + f.ph)) * fade;
-    const x = Math.round(f.x + Math.sin(now / 1800 + f.ph) * 12), y = Math.round(f.y + Math.cos(now / 1500 * f.sp + f.ph) * 6);
-    cx.globalAlpha = glowA * 0.35; cx.fillStyle = '#e8ff9a'; cx.fillRect((x - 1) * s, (y - 1) * s, 3 * s, 3 * s);
-    cx.globalAlpha = glowA; cx.fillStyle = '#f6ffc8'; cx.fillRect(x * s, y * s, s, s); cx.globalAlpha = 1;
-  });
 }
 // Antippen der Bühne: Katze getroffen → Herz
 function eggTap(sx, sy) {
   if (!egg || egg.type !== 'cat') return false;
   const p = catPos(performance.now());
-  if (sx >= p.x - 3 && sx <= p.x + 25 && sy >= p.y - 4 && sy <= p.y + 17) { eggHeart = performance.now(); return true; }
+  if (sx >= p.x - 3 && sx <= p.x + 22 * CAT_SCALE + 3 && sy >= p.y - 4 && sy <= p.y + 15 * CAT_SCALE + 2) { eggHeart = performance.now(); return true; }
   return false;
 }
