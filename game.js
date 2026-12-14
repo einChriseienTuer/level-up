@@ -2,7 +2,7 @@
 /* Geheimes Mini-Spiel „Rauchwolken pusten“: 5-mal schnell auf „rauchfreie Tage“ tippen.
    Graue Rauchwolken steigen auf – wegtippen, bevor sie oben ankommen. Herzen fangen bringt Extrapunkte.
    3 Leben, 45 Sekunden. Rekord wird in state.gameBest gespeichert (sonst nichts am Spielstand). */
-const GAME_SECS = 45;
+const GAME_SECS = 45; // Wolken doppelt, Herzen vierfach so schnell wie zuerst (Chris)
 let GAME_W = 120;
 function smokeLayer(v) {
   const L = new Layer(18, 14), r = rng(17 + v * 31), c = ['#f1edf3', '#dcd6e0', '#c2bac8'];
@@ -47,7 +47,7 @@ function openSmokeGame() {
   const spawn = (el) => {
     const isHeart = Math.random() < 0.16, w = isHeart ? 9 : 18;
     objs.push({ heart: isHeart, v: Math.floor(Math.random() * 3), x: 2 + Math.random() * (GAME_W - w - 4), y: H + 4, w, h: isHeart ? 8 : 14,
-      sp: (isHeart ? 22 : 14) + Math.random() * 8 + el * 0.55, ph: Math.random() * 6 });
+      sp: ((isHeart ? 22 : 14) + Math.random() * 8 + el * 0.55) * (isHeart ? 4 : 2), ph: Math.random() * 6 });
   };
   const poof = (x, y, col, n = 10) => { for (let i = 0; i < n; i++) { const a = Math.PI * 2 * i / n; fx.push({ x, y, vx: Math.cos(a) * 26, vy: Math.sin(a) * 26, t: 0, col }); } };
   const pop = (x, y, txt, col) => fx.push({ x, y, txt, col, t: 0, vy: -16, vx: 0 });

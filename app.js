@@ -152,20 +152,11 @@ const sceneCache = {}, auraCache = {};
 const sceneCanvas = st => sceneCache[st.key] || (sceneCache[st.key] = layerCanvas(FAMS[st.fam].draw(st.phase)));
 function auraFor(look, t) { const k = JSON.stringify(validLook(look)) + t; return auraCache[k] || (auraCache[k] = auraCanvas(composite(look, false), AURAS[t])); }
 const BREATH_SEAM = 80; // ab hier (Hüfte abwärts) bleibt der Körper stehen, darüber hebt er sich beim Einatmen
-const chrisCache = {};
-const chrisCanvas = k => chrisCache[k] || (chrisCache[k] = layerCanvas(k === 'hand' ? chrisHandLayer() : chrisLayer(k === 'blink')));
-function drawStage(canvas, look, lv, { blink = false, bob = 0, phase, chris = false } = {}) {
+function drawStage(canvas, look, lv, { blink = false, bob = 0, phase } = {}) {
   const cx = canvas.getContext('2d'); cx.imageSmoothingEnabled = false; const s = canvas.width / SW;
   const aura = AURAS[tierOf(AURAS, lv)], st = stageFor(lv, phase);
   cx.drawImage(sceneCanvas(st), 0, 0, SW * s, SH * s);
   ambient(cx, s, st);
-  if (chris) {
-    // er steht hinten neben ihr, atmet im eigenen Takt
-    const cb = calm.matches ? 0 : ((performance.now() + 1300) % 4600 < 2100 ? 1 : 0), cv = chrisCanvas(frame % 41 === 40 ? 'blink' : 'open'), Y = 88;
-    const ox = -4 * s; // ein Stück hinter ihr
-    cx.drawImage(cv, 0, Y - 1, SW, SH - Y + 1, ox, (Y - 1) * s, SW * s, (SH - Y + 1) * s);
-    cx.drawImage(cv, 0, 0, SW, Y, ox, -cb * s, SW * s, Y * s);
-  }
   if (aura.glow) {
     const ac = auraFor(look, tierOf(AURAS, lv));
     cx.globalAlpha = aura.a * (0.7 + 0.3 * Math.sin(frame / 4));
@@ -178,7 +169,6 @@ function drawStage(canvas, look, lv, { blink = false, bob = 0, phase, chris = fa
     cx.drawImage(av, 0, Y - 1, AW, AH - Y + 1, AV_X * s, (Y - 1) * s, AW * s, (AH - Y + 1) * s);
     cx.drawImage(av, 0, 0, AW, Y, AV_X * s, -bob * s, AW * s, Y * s);
   }
-  if (chris) cx.drawImage(chrisCanvas('hand'), 0, -bob * s, SW * s, SH * s);
   drawSparkles(cx, s, frame, aura, AV_X);
 }
 // Kleine Bewegungen im Hintergrund: funkelnde Sterne nachts, glitzerndes Meer am Strand
@@ -211,15 +201,10 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const view = $('#view');
 let tab = 'heute', preview = null;   // preview = {item, look} beim Anprobieren im Shop
 let blink = false, bob = 0;
-// Chris taucht in 1 von 5 Fällen auf: beim Öffnen und immer, wenn sich das Bild ändert (Look, Bühne, Tageszeit, Level)
-let chrisOn = false, stageSig = '';
-function rollChris() { chrisOn = globalThis.LU_CHRIS != null ? globalThis.LU_CHRIS : new URLSearchParams(location.search).has('chris') || Math.random() < CHRIS_CHANCE; }
 function renderStage() {
   const look = preview ? preview.look : state.look, lv = levelInfo().lv;
-  const sig = JSON.stringify(validLook(look)) + stageFor(lv).key + '|' + lv;
-  if (sig !== stageSig) { if (stageSig) rollChris(); stageSig = sig; }
   const cv = $('#avatar');
-  drawStage(cv, look, lv, { blink, bob, chris: chrisOn && !preview });
+  drawStage(cv, look, lv, { blink, bob });
   if (!calm.matches) drawEggs(cv.getContext('2d'), cv.width / SW, stageFor(lv).phase);
 }
 // XP-Leiste: füllt sich animiert, zählt hoch und glitzert. Während XP noch fliegen, wartet sie (hudHold).
@@ -380,7 +365,15 @@ function showQueue() {
     setTimeout(() => {
       const st = $('#stage'); st.classList.remove('flash'); void st.offsetWidth; st.classList.add('flash');
       setTimeout(() => st.classList.remove('flash'), 2000);
-      setTimeout(() => { ov.style.background = ''; levelChest(q); }, 900);
+      setTimeout(() => {
+        ov.style.background = ''; confetti(); buzz([30, 60, 30, 60, 80]);
+        const from = q.lv - q.gained, news = [];
+        SCENES.forEach(x => { if (x.from > from && x.from <= q.lv) news.push(`Neue Bühne: <b>${x.name}</b>`); });
+        AURAS.forEach(x => { if (x.name && x.from > from && x.from <= q.lv) news.push(`Neue Aura: <b>${x.name}</b>`); });
+        const s = sheet(`<div class="px soft">Level aufgestiegen!</div><div class="lvbig">${q.lv}</div>${news.length ? `<p>✨ ${news.join('<br>✨ ')}</p>` : ''}<p>Du bekommst <b>${q.gained} ${q.gained === 1 ? 'Stern' : 'Sterne'} ★</b> für den Shop. Such dir dort eine neue Belohnung aus.</p><div class="row"><button class="btn ghost" data-x>Später</button><button class="btn" data-ok>Zum Shop</button></div>`, { center: true, onClose: () => setTimeout(showQueue, 300) });
+        s.el.querySelector('[data-x]').onclick = () => s.close();
+        s.el.querySelector('[data-ok]').onclick = () => { s.close(); go('shop'); };
+      }, 900);
     }, wait);
   } else {
     confetti();
@@ -389,90 +382,6 @@ function showQueue() {
     s.el.querySelector('[data-x]').onclick = () => s.close();
     s.el.querySelector('[data-ok]').onclick = () => { unpack = true; s.close(); setTimeout(() => showVoucher(q.lv), 250); };
   }
-}
-
-// Pixel-Truhe (32x26): rosa Holz, goldene Beschläge; offen mit leuchtendem Inhalt
-function chestLayer(open) {
-  const L = new Layer(32, 26), W = ['#f6b3c9', '#e48aa8', '#c4577d'], G = ['#f6dc8c', '#d4a443', '#9a7128'], ol = '#5b2c45';
-  const body = (y0, y1) => { L.rect(2, y0, 29, y1, W[1]); L.rect(2, y0, 29, y0, W[0]); L.rect(27, y0, 29, y1, W[2]); for (let x = 6; x < 27; x += 6) L.rect(x, y0 + 1, x, y1, W[2]); };
-  if (!open) {
-    L.rect(3, 5, 28, 6, W[1]); L.rect(2, 7, 29, 12, W[1]); L.rect(4, 4, 27, 4, W[0]); L.rect(3, 5, 28, 5, W[0]); L.rect(27, 6, 29, 12, W[2]);
-    body(13, 24);
-    [5, 24].forEach(x => { L.rect(x, 4, x + 2, 24, G[1]); L.rect(x, 4, x, 24, G[0]); L.rect(x + 2, 4, x + 2, 24, G[2]); });
-    L.rect(2, 12, 29, 13, G[1]); L.rect(2, 12, 29, 12, G[0]);
-    L.rect(14, 11, 17, 16, G[1]); L.rect(14, 11, 17, 11, G[0]); L.px(15, 14, ol); L.px(16, 14, ol); L.px(15, 15, ol);
-  } else {
-    // Deckel nach hinten aufgeklappt, innen Licht
-    L.rect(4, 0, 27, 6, W[2]); L.rect(5, 1, 26, 5, '#d77196'); L.rect(4, 0, 27, 0, G[1]); [5, 24].forEach(x => L.rect(x, 1, x + 2, 6, G[2]));
-    L.rect(3, 7, 28, 12, '#fff3c4'); L.rect(6, 8, 25, 10, '#fffbe6'); L.rect(3, 11, 28, 12, '#ffe08f');
-    [[9, 9, G[0]], [15, 8, '#ffffff'], [21, 9, G[0]], [12, 10, '#ffd1e3'], [18, 10, '#c9a6ff']].forEach(([x, y, c]) => L.px(x, y, c));
-    body(13, 24);
-    [5, 24].forEach(x => { L.rect(x, 13, x + 2, 24, G[1]); L.rect(x, 13, x, 24, G[0]); L.rect(x + 2, 13, x + 2, 24, G[2]); });
-    L.rect(2, 12, 29, 13, G[1]); L.rect(2, 12, 29, 12, G[0]);
-    L.rect(14, 13, 17, 16, G[1]); L.rect(14, 13, 17, 13, G[0]);
-  }
-  L.outline(ol);
-  return L;
-}
-function chestCanvas(open) { const c = document.createElement('canvas'); c.width = 34; c.height = 28; c.className = 'chestImg'; c.getContext('2d').drawImage(layerCanvas(chestLayer(open)), 1, 1); return c; }
-// Was im Shop jetzt erreichbar ist: ein Outfit (oder sonst ein Teil), das sie noch nicht hat und sich leisten kann
-function lootSuggestion() {
-  const st = stars(), open = catalog().filter(i => i.reward && !owns(i) && i.price <= st);
-  if (!open.length) return null;
-  const outfits = open.filter(i => i.cat === 'outfit'), pool = outfits.length ? outfits : open;
-  return pool[Math.floor(Math.random() * pool.length)];
-}
-function levelChest(q) {
-  const from = q.lv - q.gained, news = [];
-  SCENES.forEach(x => { if (x.from > from && x.from <= q.lv) news.push(['🌅', 'Neue Bühne', x.name]); });
-  AURAS.forEach(x => { if (x.name && x.from > from && x.from <= q.lv) news.push(['✨', 'Neue Aura', x.name]); });
-  const sug = null; // keine Outfit-Vorschläge: Teile gibt es nur im Shop gegen Sterne (Chris)
-  ov.classList.add('full');
-  ov.innerHTML = `<div class="lvup" role="dialog" aria-modal="true" aria-label="Level ${q.lv} erreicht">
-    <div class="rays"></div>
-    <div class="lvup-in">
-      <div class="px lvup-t">Level up!</div>
-      <div class="lvbig">${q.lv}</div>
-      <button class="chest" data-hap aria-label="Truhe öffnen"><span class="chestGlow"></span></button>
-      <div class="px hint">Tippen zum Öffnen</div>
-      <div class="loot" hidden>
-        <div class="lootItem"><span class="li">★</span><div><b>+${q.gained} ${q.gained === 1 ? 'Stern' : 'Sterne'}</b><br><span class="soft">Damit kannst du dir im Shop etwas Neues aussuchen.</span></div></div>
-        ${news.map(([ic, k, n]) => `<div class="lootItem"><span class="li">${ic}</span><div><b>${esc(n)}</b><br><span class="soft">${k}</span></div></div>`).join('')}
-        ${news.length ? '<canvas class="lootStage" width="360" height="300"></canvas>' : ''}
-        ${sug ? `<div class="lootItem sug"><span class="lth"></span><div><span class="soft">Jetzt im Shop für dich</span><br><b>${esc(sug.name)}</b> · <span class="price">★ ${sug.price}</span></div></div>` : ''}
-      </div>
-      <div class="row lootBtns" hidden><button class="btn ghost" data-x>Weiter</button><button class="btn" data-ok data-hap>${sug ? 'Anprobieren' : 'Zum Shop'}</button></div>
-    </div>
-    <button class="lvX" data-x2 aria-label="Schließen">✕</button>
-    </div>
-  </div>`;
-  ov.hidden = false; ov.onclick = null;
-  const root = ov.firstChild, chest = root.querySelector('.chest');
-  chest.prepend(chestCanvas(false));
-  hapticize(root);
-  const close = (then) => { ov.hidden = true; ov.innerHTML = ''; ov.classList.remove('full'); ov.onclick = null; then && then(); setTimeout(showQueue, 300); };
-  let opened = false;
-  const openChest = () => {
-    if (opened) return; opened = true; buzz([40, 50, 90]);
-    chest.classList.add('opening');
-    setTimeout(() => {
-      chest.querySelector('.chestImg').replaceWith(chestCanvas(true));
-      chest.classList.remove('opening'); chest.classList.add('open'); root.classList.add('opened');
-      root.querySelector('.hint').hidden = true; confetti();
-      const loot = root.querySelector('.loot'); loot.hidden = false; root.querySelector('.lootBtns').hidden = false;
-      const ls = loot.querySelector('.lootStage'); if (ls) drawStage(ls, state.look, q.lv);
-      if (sug) { const c = CATS.find(c => c.id === sug.cat); loot.querySelector('.lth').replaceWith(thumb(lookWith(state.look, sug), c.crop)); }
-    }, 520);
-  };
-  chest.onclick = openChest;
-  root.querySelector('[data-x]').onclick = () => close();
-  root.querySelector('[data-x2]').onclick = () => close();
-  root.querySelector('[data-ok]').onclick = () => close(() => {
-    go('shop');
-    if (sug) { preview = { item: sug, look: lookWith(state.look, sug) }; updateTryon(); renderStage(); renderShop(); }
-  });
-  // Ohne Antippen öffnet sie sich nach ein paar Sekunden von selbst
-  setTimeout(openChest, 6000);
 }
 
 /* ---------------- Tab: Heute ---------------- */
@@ -894,10 +803,6 @@ function start() {
 document.addEventListener('touchstart', () => {}, { passive: true }); // damit iOS :active (Eindrücken) zeigt
 $('#tabs').onclick = e => { const b = e.target.closest('button'); if (b) go(b.dataset.tab); };
 $('#starsBtn').onclick = () => go('shop');
-$('#avatar').addEventListener('click', e => {
-  const r = e.currentTarget.getBoundingClientRect();
-  if (eggTap((e.clientX - r.left) / r.width * SW, (e.clientY - r.top) / r.height * SH)) { buzz(10); toast('Miau ♥'); }
-});
 $('#tryonBack').onclick = () => { preview = null; updateTryon(); renderStage(); view.querySelectorAll('.item.on').forEach(x => x.classList.remove('on')); };
 $('#tryonBuy').onclick = buyPreview;
 view.addEventListener('click', e => ({ heute: onHeuteClick, shop: onShopClick, schrank: onSchrankClick, ich: onIchClick })[tab](e));
@@ -921,10 +826,8 @@ setInterval(() => {
 let lastDay = today();
 document.addEventListener('visibilitychange', () => {
   if (document.hidden || !state.setup) return;
-  rollChris(); // App wieder geöffnet
   if (today() !== lastDay) { lastDay = today(); render(); } else renderStage();
 });
-rollChris();
 
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});

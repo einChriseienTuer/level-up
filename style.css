@@ -190,7 +190,7 @@ ol.steps{padding-left:22px;margin:6px 0 0}ol.steps li{margin:4px 0}
 .stat.money b{color:var(--mint)}
 
 /* ---------- Tipp-Gefühl: Knöpfe drücken sich ein und federn zurück ---------- */
-.btn,.item,.pad button,.pill,.seg span,.badge.stars,.tabs button,.link,.node,.chest{transition:transform .14s cubic-bezier(.3,1.6,.5,1),box-shadow .14s,background-color .14s}
+.btn,.item,.pad button,.pill,.seg span,.badge.stars,.tabs button,.link,.node{transition:transform .14s cubic-bezier(.3,1.6,.5,1),box-shadow .14s,background-color .14s}
 .btn:active{transform:translateY(3px) scale(.97);box-shadow:0 0 0 var(--pinkDk)}
 .btn.ghost:active{transform:translateY(2px) scale(.96)}
 .item:active,.pad button:active,.pill:active,.badge.stars:active,.seg span:active,.link:active{transform:scale(.93)}
@@ -206,48 +206,6 @@ ol.steps{padding-left:22px;margin:6px 0 0}ol.steps li{margin:4px 0}
 .hap input{position:absolute;width:1px;height:1px;margin:0;visibility:hidden}
 [data-hap]{position:relative}
 
-/* ---------- Level-up: Vollbild mit Truhe ---------- */
-.overlay.full{padding:0;align-items:stretch;justify-items:stretch;background:transparent}
-.lvup{position:relative;overflow:hidden;display:grid;place-items:center;min-height:100dvh;padding:calc(20px + var(--safeT)) 18px calc(20px + var(--safeB));background:radial-gradient(circle at 50% 42%,#fff6e8 0,#ffd6e5 28%,#d9c3f5 62%,#a98fd8 100%);animation:lvin .35s ease-out}
-@media(prefers-color-scheme:dark){.lvup{background:radial-gradient(circle at 50% 42%,#5a3f72 0,#3e2c5c 35%,#261c3d 70%,#1b1430 100%)}}
-@keyframes lvin{from{opacity:0}}
-.rays{position:absolute;left:50%;top:42%;width:220vmax;height:220vmax;margin:-110vmax 0 0 -110vmax;background:repeating-conic-gradient(from 0deg,rgba(255,255,255,.34) 0 7deg,transparent 7deg 20deg);animation:spin 26s linear infinite;pointer-events:none;-webkit-mask:radial-gradient(circle,#000 0,transparent 55%);mask:radial-gradient(circle,#000 0,transparent 55%)}
-.lvup.opened .rays{background:repeating-conic-gradient(from 0deg,rgba(255,240,190,.55) 0 7deg,transparent 7deg 20deg);animation-duration:12s}
-@keyframes spin{to{transform:rotate(360deg)}}
-.lvup-in{position:relative;width:min(100%,420px);display:grid;justify-items:center;gap:6px;text-align:center}
-.lvup-t{font-size:40px;line-height:1;color:var(--pinkDk);text-shadow:0 3px 0 #fff;letter-spacing:1px;animation:drop .6s cubic-bezier(.2,1.6,.4,1) both}
-.lvup .lvbig{font-size:110px;text-shadow:0 4px 0 #fff,0 0 24px rgba(255,214,120,.9);animation:drop .7s .12s cubic-bezier(.2,1.6,.4,1) both}
-@keyframes drop{from{transform:translateY(-60px) scale(.6);opacity:0}}
-.chest{position:relative;appearance:none;border:0;background:none;padding:10px;margin-top:4px;cursor:pointer;animation:hop 1.4s .7s ease-in-out infinite both}
-.chest .chestImg{display:block;width:180px;height:auto;image-rendering:pixelated;position:relative;z-index:1}
-.chestGlow{position:absolute;left:50%;top:50%;width:10px;height:10px;margin:-5px;border-radius:50%;background:rgba(255,240,180,.0);box-shadow:0 0 0 0 rgba(255,236,170,0);transition:box-shadow .6s,background .6s}
-@keyframes hop{0%,55%,100%{transform:translateY(0) rotate(0)}62%{transform:translateY(-10px) rotate(-4deg)}70%{transform:translateY(0) rotate(4deg)}78%{transform:translateY(-4px) rotate(-2deg)}86%{transform:translateY(0) rotate(0)}}
-.chest.opening{animation:shakeC .5s linear}
-@keyframes shakeC{0%,100%{transform:none}10%,50%,90%{transform:translateX(-6px) rotate(-3deg)}30%,70%{transform:translateX(6px) rotate(3deg)}}
-.chest.open{animation:openPop .5s cubic-bezier(.2,1.8,.4,1)}
-.chest.open .chestGlow{background:rgba(255,246,210,.9);box-shadow:0 -30px 60px 50px rgba(255,236,170,.75)}
-@keyframes openPop{0%{transform:scale(.85)}60%{transform:scale(1.12)}}
-.hint{font-size:22px;color:var(--pinkDk);animation:blinkT 1.2s steps(2) infinite}
-@keyframes blinkT{50%{opacity:.35}}
-.loot{width:100%;display:grid;gap:8px;margin-top:4px}
-.lootItem{display:flex;align-items:center;gap:12px;text-align:left;background:var(--card);border:2px solid var(--line);border-radius:16px;padding:10px 14px;animation:lootIn .45s cubic-bezier(.2,1.5,.4,1) both}
-.lootItem:nth-child(2){animation-delay:.12s}.lootItem:nth-child(3){animation-delay:.24s}.lootItem:nth-child(4){animation-delay:.36s}.lootItem:nth-child(5){animation-delay:.48s}
-@keyframes lootIn{from{transform:translateY(24px) scale(.9);opacity:0}}
-.lootItem .li{font-size:28px;color:var(--gold);flex:none;width:36px;text-align:center}
-.lootItem canvas{flex:none;height:64px;width:auto;image-rendering:pixelated;background:var(--stage);border-radius:10px}
-.lootItem.sug{border-color:var(--pink)}
-.lootItem .price{font-family:"Jersey 15";color:var(--gold)}
-.lootStage{width:100%;max-width:300px;justify-self:center;image-rendering:pixelated;border-radius:16px;border:3px solid var(--card);animation:lootIn .5s .3s both}
-.loot .row{display:flex;gap:10px;margin-top:6px}.loot .row .btn{flex:1}
-.overlay.full{overflow:auto;-webkit-overflow-scrolling:touch}
-.lvup{min-height:100dvh;align-content:center}
-.lvup.opened{align-content:start}
-.lvup.opened .lvup-t{font-size:30px}
-.lvup.opened .lvbig{font-size:64px}
-.lvup.opened .chest .chestImg{width:120px}
-.chest .chestImg{transition:width .3s}
-.lvup .rays{position:fixed}
-
 /* ---------- Geheimes Spiel: Rauchwolken pusten ---------- */
 .stat[data-secret]{cursor:pointer;-webkit-user-select:none;user-select:none}
 .wig{animation:wig .25s}
@@ -261,15 +219,3 @@ ol.steps{padding-left:22px;margin:6px 0 0}ol.steps li{margin:4px 0}
 .gClose{position:absolute;right:12px;top:calc(8px + var(--safeT));z-index:3;width:44px;height:44px;border-radius:50%;border:2px solid #efd3e0;background:#fff8fb;color:#3b2a3f;font-size:20px}
 .gPanel{position:relative;z-index:2;width:min(88%,360px);background:var(--card);border:3px solid var(--pink);border-radius:22px;padding:18px;text-align:center;box-shadow:0 10px 30px rgba(120,70,140,.25);animation:up .3s ease-out}
 .gTitle{font-size:34px;line-height:1.05;color:var(--pinkDk);margin-bottom:8px}
-/* Level-up muss auf jedem Bildschirm ohne Scrollen schließbar sein */
-.lvup{height:100dvh;min-height:0;overflow:auto}
-.lvup.opened .lvup-in{padding-bottom:84px}
-.lootBtns{position:fixed;left:0;right:0;bottom:0;z-index:3;display:flex;gap:10px;padding:12px 18px calc(12px + var(--safeB));background:linear-gradient(transparent,rgba(255,240,248,.92) 30%)}
-.lootBtns .btn{flex:1;max-width:220px}
-.lootBtns{justify-content:center}
-.lvX{position:fixed;right:12px;top:calc(10px + var(--safeT));z-index:4;width:44px;height:44px;border-radius:50%;border:2px solid var(--line);background:var(--card);color:var(--ink);font-size:20px;cursor:pointer}
-.lootStage{max-width:220px}
-.lvup.opened .lvbig{font-size:52px}
-.lvup.opened .chest{padding:2px}
-.lvup.opened .chest .chestImg{width:96px}
-.lootItem{padding:8px 12px}
