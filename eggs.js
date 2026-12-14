@@ -1,26 +1,35 @@
 'use strict';
 /* Kleine Überraschungen auf der Bühne: ab und zu läuft eine Katze durchs Bild (antippen → Herz),
    tagsüber und abends flattern Schmetterlinge vorbei. Braucht Layer, rng, SW, SH. */
-const CAT_SCALE = 2; // Katze doppelt so groß (Chris)
+const CAT_SCALE = 1; // Katze ist schon in voller Größe gezeichnet (44x30)
+const CAT_W = 44, CAT_H = 30;
 const EGG_FIRST = [8, 25], EGG_EVERY = [45, 120]; // Sekunden bis zum ersten bzw. nächsten Auftritt
+// Katze in voller Auflösung (44x30), läuft nach rechts; step = Laufbild 0..3
 function catLayer(step, blink) {
-  const L = new Layer(22, 15), G = '#a39aa3', g = '#d2cbd2', d = '#756b74', K = '#3a3238', P = '#f2a3b5';
-  // Schwanz (wedelt leicht)
-  const tail = step % 2 ? [[4, 8], [3, 7], [2, 6], [2, 5], [1, 4], [1, 3], [2, 2]] : [[4, 8], [3, 7], [2, 6], [1, 5], [1, 4], [0, 3], [0, 2]];
-  tail.forEach(([x, y]) => { L.px(x, y, G); L.px(x + 1, y, G); });
-  // Beine im Wechselschritt
-  const legs = step % 2 ? [6, 8, 13, 15] : [7, 9, 12, 14];
-  legs.forEach((x, i) => L.rect(x, 11, x, 13, i % 2 ? d : G));
-  // Körper mit Streifen, heller Bauch
-  L.ell(10.5, 8.5, 6.5, 3.2, G);
-  L.rect(7, 11, 14, 11, g);
-  [8, 10, 12].forEach(x => { L.px(x, 6, d); L.px(x, 7, d); });
-  // Kopf, Ohren, Gesicht
-  L.ell(17, 5.5, 3.6, 3.2, G);
-  L.px(15, 2, G); L.px(15, 1, G); L.px(16, 2, G); L.px(19, 2, G); L.px(19, 1, G); L.px(18, 2, G);
-  L.px(15, 2, P); L.px(19, 2, P);
+  const L = new Layer(44, 30), G = '#a39aa3', g = '#c9c1c9', w = '#ece6ec', d = '#7a707a', dd = '#5e555e', K = '#3a3238', P = '#f2a3b5', E = '#8fcf7a';
+  const sh = (dx, dy) => dy > 0.45 ? d : dy < -0.5 && dx < 0.3 ? g : G;
+  // Schwanz: geschwungen, wedelt
+  const sw = [0, 1, 2, 1][step % 4];
+  for (let i = 0; i <= 14; i++) { const t = i / 14, x = 9 - t * 7, y = 15 - t * 12 + Math.sin(t * 3) * 2 + sw * t * t; L.ell(x, y, 1.8, 1.8, i > 11 ? dd : (i % 4 < 2 ? G : d)); }
+  // Beine (hinten/vorne, Wechselschritt), Pfoten hell
+  const lg = [[0, 0, 0, 0], [2, -2, -2, 2], [0, 0, 0, 0], [-2, 2, 2, -2]][step % 4];
+  [[11, lg[0], d], [15, lg[1], G], [27, lg[2], d], [31, lg[3], G]].forEach(([x, o, c]) => { L.rect(x + o, 20, x + o + 2, 26, c); L.rect(x + o, 27, x + o + 3, 27, w); });
+  // Körper mit Streifen und hellem Bauch
+  L.ell(21, 16.5, 13, 6.5, sh);
+  for (let x = 12; x <= 30; x++) for (let y = 19; y <= 22; y++) if (L.get(x, y) && y >= 20 + Math.abs(x - 21) / 9) L.px(x, y, w);
+  [13, 17, 21, 25].forEach((x, i) => { for (let y = 10; y <= 14 + (i % 2); y++) L.px(x + Math.round((y - 10) * 0.3), y, dd); L.px(x + 1, 10, dd); });
+  // Kopf
+  L.ell(35, 11, 7, 6, (dx, dy) => dy < -0.45 && dx < 0.2 ? g : dy > 0.5 ? d : G);
+  L.ell(37.5, 14, 3.6, 2.4, w);                      // Schnauze
+  L.poly([[29, 7], [31, 0], [34, 6]], G); L.poly([[35, 6], [39, 0], [41, 7]], G); // Ohren
+  L.px(31, 3, P); L.px(31, 4, P); L.px(32, 5, P); L.px(38, 3, P); L.px(38, 4, P); L.px(38, 5, P);
+  [[32, 7], [34, 6], [36, 6]].forEach(([x, y]) => L.px(x, y, dd));   // Stirnstreifen
   L.outline(K);
-  L.px(18, 5, blink ? d : K); L.px(16, 5, blink ? d : K); L.px(20, 6, P); L.px(18, 7, g); L.px(17, 7, g);
+  // Gesicht
+  if (blink) { L.px(33, 11, K); L.px(34, 11, K); L.px(38, 11, K); L.px(39, 11, K); }
+  else { L.rect(33, 10, 34, 11, E); L.px(34, 10, K); L.px(34, 11, K); L.px(33, 10, '#ffffff'); L.rect(38, 10, 39, 11, E); L.px(39, 10, K); L.px(39, 11, K); L.px(38, 10, '#ffffff'); }
+  L.px(37, 13, P); L.px(38, 13, P); L.px(37, 14, K); L.px(36, 15, K); L.px(38, 15, K);
+  [[42, 13], [43, 12], [42, 15], [43, 16]].forEach(([x, y]) => L.px(x, y, '#ffffff'));
   return L;
 }
 function butterflyLayer(open, col) {
@@ -58,8 +67,8 @@ function catPos(now) {
   const pause = 0.14; // Anteil der Zeit, in der sie stehen bleibt und schaut
   let walkT = t < e.pauseAt ? t : t < e.pauseAt + pause ? e.pauseAt : t - pause;
   walkT = walkT / (1 - pause);
-  const W = 22 * CAT_SCALE, x = e.dir > 0 ? -W - 2 + walkT * (SW + W + 4) : SW + 2 - walkT * (SW + W + 4);
-  return { x, y: 147 - 15 * CAT_SCALE, walking: !(t >= e.pauseAt && t < e.pauseAt + pause) };
+  const W = CAT_W, x = e.dir > 0 ? -W - 2 + walkT * (SW + W + 4) : SW + 2 - walkT * (SW + W + 4);
+  return { x, y: 148 - CAT_H, walking: !(t >= e.pauseAt && t < e.pauseAt + pause) };
 }
 function drawEggs(cx, s, phase) {
   const now = performance.now();
@@ -68,7 +77,7 @@ function drawEggs(cx, s, phase) {
   const e = egg, t = (now - e.t0) / e.dur;
   if (t >= 1) { egg = null; eggSchedule(EGG_EVERY); return; }
   if (e.type === 'cat') {
-    const p = catPos(now), step = p.walking ? Math.floor(now / 180) % 2 : 0, blink = !p.walking && Math.floor(now / 300) % 5 === 0;
+    const p = catPos(now), step = p.walking ? Math.floor(now / 140) % 4 : 0, blink = !p.walking && Math.floor(now / 300) % 5 === 0;
     const c = eggCanvas('cat' + step + blink, () => catLayer(step, blink));
     cx.save();
     const k = s * CAT_SCALE;
@@ -76,7 +85,7 @@ function drawEggs(cx, s, phase) {
     else cx.drawImage(c, Math.round(p.x) * s, p.y * s, c.width * k, c.height * k);
     cx.restore();
     if (now - eggHeart < 1400) {
-      const hy = p.y - 8 - (now - eggHeart) / 140, hx = Math.round(p.x) + (e.dir > 0 ? 15 : 3) * CAT_SCALE;
+      const hy = p.y - 8 - (now - eggHeart) / 140, hx = Math.round(p.x) + (e.dir > 0 ? 33 : 6);
       cx.fillStyle = '#ff7fa8';
       ['.X.X.', 'XXXXX', 'XXXXX', '.XXX.', '..X..'].forEach((r, yy) => [...r].forEach((ch, xx) => { if (ch === 'X') cx.fillRect((hx + xx) * s, Math.round(hy + yy) * s, s, s); }));
     }
@@ -94,6 +103,6 @@ function drawEggs(cx, s, phase) {
 function eggTap(sx, sy) {
   if (!egg || egg.type !== 'cat') return false;
   const p = catPos(performance.now());
-  if (sx >= p.x - 3 && sx <= p.x + 22 * CAT_SCALE + 3 && sy >= p.y - 4 && sy <= p.y + 15 * CAT_SCALE + 2) { eggHeart = performance.now(); return true; }
+  if (sx >= p.x - 3 && sx <= p.x + CAT_W + 3 && sy >= p.y - 4 && sy <= p.y + CAT_H + 2) { eggHeart = performance.now(); return true; }
   return false;
 }

@@ -426,7 +426,7 @@ function levelChest(q) {
   const from = q.lv - q.gained, news = [];
   SCENES.forEach(x => { if (x.from > from && x.from <= q.lv) news.push(['🌅', 'Neue Bühne', x.name]); });
   AURAS.forEach(x => { if (x.name && x.from > from && x.from <= q.lv) news.push(['✨', 'Neue Aura', x.name]); });
-  const sug = lootSuggestion();
+  const sug = null; // keine Outfit-Vorschläge: Teile gibt es nur im Shop gegen Sterne (Chris)
   ov.classList.add('full');
   ov.innerHTML = `<div class="lvup" role="dialog" aria-modal="true" aria-label="Level ${q.lv} erreicht">
     <div class="rays"></div>
@@ -436,7 +436,7 @@ function levelChest(q) {
       <button class="chest" data-hap aria-label="Truhe öffnen"><span class="chestGlow"></span></button>
       <div class="px hint">Tippen zum Öffnen</div>
       <div class="loot" hidden>
-        <div class="lootItem"><span class="li">★</span><div><b>+${q.gained} ${q.gained === 1 ? 'Stern' : 'Sterne'}</b><br><span class="soft">für den Shop</span></div></div>
+        <div class="lootItem"><span class="li">★</span><div><b>+${q.gained} ${q.gained === 1 ? 'Stern' : 'Sterne'}</b><br><span class="soft">Damit kannst du dir im Shop etwas Neues aussuchen.</span></div></div>
         ${news.map(([ic, k, n]) => `<div class="lootItem"><span class="li">${ic}</span><div><b>${esc(n)}</b><br><span class="soft">${k}</span></div></div>`).join('')}
         ${news.length ? '<canvas class="lootStage" width="360" height="300"></canvas>' : ''}
         ${sug ? `<div class="lootItem sug"><span class="lth"></span><div><span class="soft">Jetzt im Shop für dich</span><br><b>${esc(sug.name)}</b> · <span class="price">★ ${sug.price}</span></div></div>` : ''}
