@@ -4,13 +4,34 @@
 const SW = 180, SH = 150, AV_X = 50;
 
 // Bühnen: ab welchem Level, Name (wird in der App angezeigt)
+// fam = Ort; die Bühne wechselt nach Tageszeit. Ein Eintrag mit time: 'nacht' schaltet die Nachtansicht
+// dieses Orts erst frei – vorher zeigt er nachts die Abendstimmung.
 const SCENES = [
-  { from: 1, name: 'Dein Zimmer', draw: sceneRoom },
-  { from: 4, name: 'Dachterrasse im Sonnenuntergang', draw: sceneSunset },
-  { from: 7, name: 'Stadt bei Nacht', draw: sceneNight },
-  { from: 10, name: 'Sandstrand', draw: () => sceneBeach(false) },
-  { from: 15, name: 'Sandstrand bei Nacht', draw: () => sceneBeach(true) }
+  { from: 1, name: 'Dein Zimmer', fam: 'zimmer', draw: sceneRoom },
+  { from: 4, name: 'Dachterrasse im Sonnenuntergang', fam: 'terrasse', draw: sceneSunset },
+  { from: 7, name: 'Stadt bei Nacht', fam: 'terrasse', time: 'nacht', draw: sceneNight },
+  { from: 10, name: 'Sandstrand', fam: 'strand', draw: () => sceneBeach('tag') },
+  { from: 15, name: 'Sandstrand bei Nacht', fam: 'strand', time: 'nacht', draw: () => sceneBeach('nacht') }
 ];
+const FAMS = {
+  zimmer: { name: 'Dein Zimmer', draw: p => sceneRoom(p) },
+  terrasse: { name: 'Dachterrasse', draw: p => p === 'nacht' ? sceneNight() : p === 'abend' ? sceneSunset() : sceneTerrace(p) },
+  strand: { name: 'Sandstrand', draw: p => sceneBeach(p) }
+};
+const PHASE_NAMES = { morgen: 'Morgen', tag: 'Tag', abend: 'Abend', nacht: 'Nacht' };
+// Tageszeit: Morgen 5–10 Uhr, Tag 10–17, Abend 17–21, Nacht 21–5. Zum Ausprobieren: ?zeit=nacht an die Adresse hängen.
+function phaseNow(d = new Date()) {
+  const f = globalThis.LU_ZEIT || (typeof location !== 'undefined' && new URLSearchParams(location.search).get('zeit'));
+  if (f && PHASE_NAMES[f]) return f;
+  const h = d.getHours();
+  return h >= 5 && h < 10 ? 'morgen' : h >= 10 && h < 17 ? 'tag' : h >= 17 && h < 21 ? 'abend' : 'nacht';
+}
+function stageFor(lv, phase = phaseNow()) {
+  const un = SCENES.filter(x => lv >= x.from), fam = un[un.length - 1].fam;
+  let p = phase;
+  if (p === 'nacht' && SCENES.some(x => x.fam === fam && x.time === 'nacht') && !un.some(x => x.fam === fam && x.time === 'nacht')) p = 'abend';
+  return { fam, phase: p, key: fam + ':' + p, name: FAMS[fam].name + ' · ' + PHASE_NAMES[p] };
+}
 // Auren: ab welchem Level, Farbe innen/außen, Glitzer-Anzahl
 const AURAS = [
   { from: 1, name: '', glow: null, sparkles: 0 },
@@ -26,6 +47,21 @@ function dgrad(L, y0, y1, cols, x0 = 0, x1 = SW - 1) {
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
     const t = (y - y0) / Math.max(1, y1 - y0) * (cols.length - 1), i = Math.floor(t), f = t - i;
     L.px(x, y, cols[Math.min(cols.length - 1, i + (f > BAYER[y % 4][x % 4] / 16 ? 1 : 0))]);
+  }
+}
+// Licht und Schatten: Farben umrechnen bzw. weich aufhellen (für Tageszeiten)
+const hexRgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
+const rgbHex = a => '#' + a.map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
+function shade(L, mul, x0 = 0, y0 = 0, x1 = L.w - 1, y1 = L.h - 1) {
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const c = L.get(x, y); if (c && c[0] === '#' && c.length === 7) L.px(x, y, rgbHex(hexRgb(c).map((v, i) => v * mul[i]))); }
+}
+function glow(L, cx, cy, r, col, a) {
+  const g = hexRgb(col);
+  for (let y = Math.floor(cy - r); y <= Math.ceil(cy + r); y++) for (let x = Math.floor(cx - r); x <= Math.ceil(cx + r); x++) {
+    const d = Math.hypot(x - cx, y - cy) / r; if (d > 1) continue;
+    const c = L.get(x, y); if (!c || c[0] !== '#' || c.length !== 7) continue;
+    const k = a * (d < 0.4 ? 1 : d < 0.7 ? 0.6 : 0.3);   // gestuft, passend zum Pixel-Look
+    L.px(x, y, rgbHex(hexRgb(c).map((v, i) => v + (g[i] - v) * k)));
   }
 }
 function starField(L, n, seed, yMax, cols) {
@@ -48,12 +84,13 @@ function skyline(L, seed, base, hmin, hmax, col, win, p = 0.3) {
   }
 }
 function fairyLights(L, x0, y0, x1, y1, sag, wire, bulbs) {
-  let k = 0;
+  let k = 0; const pos = [];
   for (let x = x0; x <= x1; x++) {
     const t = (x - x0) / (x1 - x0), y = Math.round(y0 + (y1 - y0) * t + sag * 4 * t * (1 - t));
     L.px(x, y, wire);
-    if ((x - x0) % 7 === 3) { const c = bulbs[k++ % bulbs.length]; L.px(x, y + 1, c); L.px(x, y + 2, c); L.px(x - 1, y + 2, c + '88'); L.px(x + 1, y + 2, c + '88'); }
+    if ((x - x0) % 7 === 3) { const c = bulbs[k++ % bulbs.length]; L.px(x, y + 1, c); L.px(x, y + 2, c); L.px(x - 1, y + 2, c + '88'); L.px(x + 1, y + 2, c + '88'); pos.push([x, y + 2]); }
   }
+  return pos;
 }
 function tiles(L, y0, a, b, line) {
   for (let y = y0; y < SH; y++) for (let x = 0; x < SW; x++) {
@@ -131,7 +168,7 @@ function pottedPalm(L, cx, base, pot) {
     }
   });
 }
-function sceneRoom() {
+function sceneRoom(phase = 'tag') {
   const L = new Layer(SW, SH);
   // weiße Wand mit ganz feiner Struktur
   for (let y = 0; y <= 118; y++) for (let x = 0; x < SW; x++) L.px(x, y, (x * 7 + y * 13) % 41 === 0 ? '#f1eeea' : y > 100 && BAYER[y % 4][x % 4] < (y - 100) / 2 ? '#f6f3ef' : '#fcfbf9');
@@ -168,7 +205,7 @@ function sceneRoom() {
   // Bild: vereinfachte Hommage an „The Fountain“
   fountainPoster(L, 130, 24);
   // Lichterkette, nur warmweiß
-  fairyLights(L, 66, 6, 178, 4, 9, '#cfc8bf', ['#fffbe6', '#ffffff', '#fff3c8']);
+  const bulbs = fairyLights(L, 66, 6, 178, 4, 9, '#cfc8bf', ['#fffbe6', '#ffffff', '#fff3c8']);
   // Fußleiste (heller als die Dielen) und Holzboden
   L.rect(0, 116, SW - 1, 121, '#e3c7a2'); L.rect(0, 116, SW - 1, 116, '#efdcc2'); L.rect(0, 121, SW - 1, 121, '#caa77f');
   for (let y = 122; y < SH; y++) for (let x = 0; x < SW; x++) {
@@ -178,7 +215,32 @@ function sceneRoom() {
   // beiger Teppich unter ihr
   L.ell(AV_X + 41, 143, 38, 6.5, (dx, dy) => Math.hypot(dx, dy) > 0.86 ? '#d8c6a6' : (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.45) ? '#f3e8d4' : '#ebdcc2');
   monstera(L, 157, 128);
+  roomLight(L, phase, bulbs);
   return L;
+}
+// Tageszeit im Zimmer: Fenster (Glas x 15–55, y 31–87; Himmel oben y 31–32) und Raumlicht
+function roomLight(L, phase, bulbs) {
+  if (phase === 'tag') return;
+  const sky = { morgen: ['#f7cfe0', '#ffe2cf'], abend: ['#b27fcf', '#f59ab0'], nacht: ['#120f33', '#241d55'] }[phase];
+  if (phase === 'morgen') {
+    shade(L, [1.0, 0.975, 0.95]);
+    shade(L, [1.02, 0.96, 0.95], 15, 33, 55, 87);
+    // Morgensonne fällt schräg durchs Fenster auf Wand und Boden
+    L.poly([[58, 40], [64, 34], [118, 132], [96, 146]], (x, y) => { const c = L.get(x, y); return c && c.length === 7 ? rgbHex(hexRgb(c).map((v, i) => v + ([255, 236, 200][i] - v) * 0.28)) : c; });
+  } else if (phase === 'abend') {
+    shade(L, [0.93, 0.84, 0.88]);
+    shade(L, [1.0, 0.86, 0.9], 15, 33, 55, 87);
+  } else {
+    shade(L, [0.5, 0.47, 0.64]);
+    shade(L, [0.62, 0.62, 0.85], 15, 33, 55, 87);
+    // Licht in den Altbaufenstern gegenüber
+    const r = rng(77);
+    for (const [y0, h] of [[29, 6], [38, 5]]) for (let x = 15; x <= 51; x += 5) if (r() < 0.45) L.rect(x + 3, y0 + 9, x + 3, y0 + 7 + h, r() < 0.5 ? '#ffd96b' : '#ffc98a');
+  }
+  for (let y = 31; y <= 32; y++) for (let x = 15; x <= 55; x++) { if (x >= 34 && x <= 36) continue; L.px(x, y, sky[y - 31]); }
+  if (phase === 'nacht') [[18, 31], [27, 32], [44, 31], [52, 32]].forEach(([x, y]) => L.px(x, y, '#fff4c9'));
+  // Lichterkette leuchtet abends und nachts
+  if (phase === 'abend' || phase === 'nacht') bulbs.forEach(([x, y]) => { glow(L, x, y, phase === 'nacht' ? 5 : 4, '#ffe9b0', phase === 'nacht' ? 0.45 : 0.3); L.px(x, y, '#fffbe6'); L.px(x, y - 1, '#fff3c8'); });
 }
 
 /* ---------- Aussicht von der Dachterrasse: Altbauten gegenüber, davor die Allee ---------- */
@@ -232,6 +294,31 @@ function sceneSunset() {
   return L;
 }
 
+/* ---------- Dachterrasse am Morgen und am Tag (gleiche Aussicht) ---------- */
+function sceneTerrace(phase) {
+  const L = new Layer(SW, SH), morn = phase === 'morgen';
+  if (morn) {
+    dgrad(L, 0, 116, ['#a9c4ef', '#cfc8ee', '#f4cbe0', '#ffe0cf', '#fff0d8']);
+    L.ell(40, 66, 13, 13, (dx, dy) => Math.hypot(dx, dy) > 0.8 ? '#ffe6b0' : '#fff6da');
+    [[120, 22, 14], [160, 36, 9], [70, 30, 10]].forEach(([x, y, w]) => { L.rect(x - w, y, x + w, y + 1, '#ffe1ea'); L.rect(x - w + 4, y - 1, x + w - 6, y - 1, '#fff1f4'); });
+  } else {
+    dgrad(L, 0, 116, ['#7fc0ef', '#9dd0f3', '#bfe1f6', '#e2f2f9']);
+    L.ell(140, 22, 10, 10, (dx, dy) => Math.hypot(dx, dy) > 0.8 ? '#fff0a8' : '#fffbe0');
+    cloud(L, 36, 24, 9, '#ffffff', '#e2f1fa'); cloud(L, 96, 40, 6, '#ffffff', '#e2f1fa');
+  }
+  altbauRow(L, 3, 62, 116, morn
+    ? { fac: ['#f6dcc6', '#f2d0c2', '#efe0cc', '#f6d4b6'], trim: '#fdf0e2', roof: '#8a7790', roofHi: '#ab97aa', win: '#8c88a8', frame: '#fff8ee', glint: '#ffe6cc', edge: '#dcbfaa' }
+    : { fac: ['#f4e6cf', '#efdccb', '#ece3d3', '#f3dcc0'], trim: '#fcf6ec', roof: '#6f7c8e', roofHi: '#8d99aa', win: '#6f8299', frame: '#ffffff', glint: '#d6ecf8', edge: '#d6c4aa' });
+  avenueTrees(L, 102, morn ? ['#a6d48e', '#80b56f', '#62965a'] : ['#8dc777', '#6aab58', '#4f8f45'], '#6b4b36');
+  railing(L, 112, 128, '#6c5d82', '#9a88b3');
+  fairyLights(L, 0, 4, SW - 1, 10, 12, '#6c5d82', ['#f3ece0', '#f6e1ea', '#ffffff']);
+  tiles(L, 128, morn ? '#ead0c2' : '#e8d6c8', morn ? '#dfc0b0' : '#dcc7b6', morn ? '#c3a091' : '#bea596');
+  monstera(L, 16, 140);
+  pottedPalm(L, 164, 138, ['#c97a5c', '#a95f45', '#d58a6a']);
+  L.ell(AV_X + 41, 143, 30, 4, morn ? '#cfab9b' : '#c9b3a4');
+  return L;
+}
+
 /* ---------- Bühne 3: Stadt bei Nacht (gleiche Aussicht) ---------- */
 function sceneNight() {
   const L = new Layer(SW, SH);
@@ -268,24 +355,33 @@ function palm(L, x0, base, night) {
   });
   L.ell(tx - 1, ty + 2, 2.4, 2.2, night ? '#2a2420' : '#6b4a2a'); L.ell(tx + 3, ty + 3, 2.2, 2, night ? '#231e1c' : '#5a3d22');
 }
-function sceneBeach(night) {
-  const L = new Layer(SW, SH);
+function sceneBeach(phase) {
+  if (phase === true || phase === false) phase = phase ? 'nacht' : 'tag';
+  const L = new Layer(SW, SH), night = phase === 'nacht', eve = phase === 'abend', morn = phase === 'morgen';
   // Himmel
-  dgrad(L, 0, 80, night ? ['#0d1336', '#18215a', '#283574', '#3c4a8c'] : ['#6fbdf0', '#98d3f5', '#c4e8f8', '#eef8fb']);
+  dgrad(L, 0, 80, night ? ['#0d1336', '#18215a', '#283574', '#3c4a8c'] : eve ? ['#7f6fd2', '#b27fcf', '#f08fb2', '#ffae9a', '#ffd59e'] : morn ? ['#a9c8ef', '#d4d0f0', '#f7d6e4', '#ffe6d2'] : ['#6fbdf0', '#98d3f5', '#c4e8f8', '#eef8fb']);
   if (night) {
     starField(L, 70, 13, 70, ['#ffffff', '#fff4c9', '#c9d6ff']);
     L.ell(150, 46, 9, 9, (dx, dy) => dx > 0.45 ? '#e8ddb0' : '#fff6d2'); L.ell(153, 44, 2.5, 2.5, '#eadfb6');
+  } else if (eve) {
+    L.ell(148, 76, 14, 14, (dx, dy) => dy < -0.5 ? '#fff3c4' : '#ffd27a');
+    [[40, 24, 14], [96, 36, 10]].forEach(([x, y, w]) => { L.rect(x - w, y, x + w, y + 1, '#ffc1c9'); L.rect(x - w + 4, y - 1, x + w - 6, y - 1, '#ffd8dc'); });
+  } else if (morn) {
+    L.ell(36, 74, 11, 11, (dx, dy) => Math.hypot(dx, dy) > 0.8 ? '#ffe6b0' : '#fff6da');
+    [[110, 24, 12], [160, 38, 8]].forEach(([x, y, w]) => { L.rect(x - w, y, x + w, y + 1, '#ffe1ea'); L.rect(x - w + 4, y - 1, x + w - 6, y - 1, '#fff1f4'); });
+    [[80, 22], [86, 20]].forEach(([x, y]) => { L.px(x, y, '#6b6a86'); L.px(x + 1, y - 1, '#6b6a86'); L.px(x + 2, y, '#6b6a86'); });
   } else {
     L.ell(150, 48, 11, 11, (dx, dy) => Math.hypot(dx, dy) > 0.8 ? '#ffe9a0' : '#fff6c8');
     cloud(L, 40, 22, 9, '#ffffff', '#e2f1fa'); cloud(L, 100, 36, 6, '#ffffff', '#e2f1fa');
     [[70, 18], [76, 16], [82, 18]].forEach(([x, y]) => { L.px(x, y, '#5b6b80'); L.px(x + 1, y - 1, '#5b6b80'); L.px(x + 2, y, '#5b6b80'); }); // Möwen
   }
   // Meer
-  dgrad(L, 81, 104, night ? ['#1a2758', '#203169', '#283c78'] : ['#2f9cc4', '#4fb6d4', '#7fd0df']);
-  L.rect(0, 80, SW - 1, 80, night ? '#4b5a98' : '#bfe9f4');
+  dgrad(L, 81, 104, night ? ['#1a2758', '#203169', '#283c78'] : eve ? ['#8a6fb2', '#b47eaa', '#d995a2'] : morn ? ['#5fa6cc', '#86bfd8', '#b2d6e0'] : ['#2f9cc4', '#4fb6d4', '#7fd0df']);
+  L.rect(0, 80, SW - 1, 80, night ? '#4b5a98' : eve ? '#ffc7a8' : morn ? '#ffe6d2' : '#bfe9f4');
   const r = rng(31);
-  for (let i = 0; i < 40; i++) { const x = Math.floor(r() * SW), y = 83 + Math.floor(r() * 20), w = 2 + Math.floor(r() * 4); L.rect(x, y, x + w, y, night ? '#3e5290' : '#bdeaf2'); }
+  for (let i = 0; i < 40; i++) { const x = Math.floor(r() * SW), y = 83 + Math.floor(r() * 20), w = 2 + Math.floor(r() * 4); L.rect(x, y, x + w, y, night ? '#3e5290' : eve ? '#e9aab2' : morn ? '#d6eef2' : '#bdeaf2'); }
   if (night) for (let y = 82; y < 104; y += 2) { const w = 2 + (y - 82) * 0.35, o = Math.round(Math.sin(y * 1.7) * 2); L.rect(Math.round(150 - w) + o, y, Math.round(150 + w) + o, y, y % 4 ? '#fff4c9' : '#d9d0a8'); } // Mondspur
+  if (eve) for (let y = 82; y < 104; y += 2) { const w = 4 + (y - 82) * 0.45, o = Math.round(Math.sin(y * 1.7) * 2); L.rect(Math.round(148 - w) + o, y, Math.round(148 + w) + o, y, y % 4 ? '#ffd59e' : '#ffb98a'); } // Sonnenspur
   // Brandung und Sand
   for (let x = 0; x < SW; x++) {
     const fy = 104 + Math.round(Math.sin(x * 0.18) * 1.5 + Math.sin(x * 0.05) * 1.5);
@@ -293,8 +389,8 @@ function sceneBeach(night) {
       if (y < fy - 1) continue;
       let c;
       if (y <= fy) c = night ? '#c9d0ea' : '#ffffff';
-      else if (y <= fy + 4) c = night ? '#615c80' : '#d9bf8e';
-      else c = night ? (BAYER[y % 4][x % 4] < 3 ? '#6e6890' : '#7d779c') : (BAYER[y % 4][x % 4] < 3 ? '#e6c993' : '#f1dba9');
+      else if (y <= fy + 4) c = night ? '#615c80' : eve ? '#d9b08e' : '#d9bf8e';
+      else c = night ? (BAYER[y % 4][x % 4] < 3 ? '#6e6890' : '#7d779c') : eve ? (BAYER[y % 4][x % 4] < 3 ? '#e8bf98' : '#f2d0ac') : (BAYER[y % 4][x % 4] < 3 ? '#e6c993' : '#f1dba9');
       if (!night && (x * 7 + y * 13) % 53 === 0) c = '#fff1cf';
       L.px(x, y, c);
     }
