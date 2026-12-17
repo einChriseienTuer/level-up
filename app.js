@@ -20,9 +20,9 @@ const GAME_HINT_LEVEL = 7;      // Überraschung: Geheimtipp, wie man das Spiel 
 const START_STARS = 3;            // Sterne zum Start, damit sie den Shop gleich ausprobieren kann
 const XP_SMOKE = 25; // fest pro rauchfreiem Tag (Chris 2026-12-05)
 const XP_BED = 20, XP_SWEET = 50, XP_SERUM = 10;
-const XP_SCENE = 10;                 // „Szene abends“ (Chris 2026-12-17); zählt nicht in dayXp, damit die Level-Kurve gleich bleibt
-const NEW_FROM = '2026-12-18';       // ab diesem Tag (abgefragt am Morgen danach): Szene abends + Ketten-Bonus
-const BONUS_KEYS = ['bed', 'sweet', 'serum', 'scene'];  // Ketten-Bonus gilt für alles außer Rauchfrei
+const XP_TEETH = 10;                 // „Zähne abends“ (Chris 2026-12-17); zählt nicht in dayXp, damit die Level-Kurve gleich bleibt
+const NEW_FROM = '2026-12-18';       // ab diesem Tag (abgefragt am Morgen danach): Zähne abends + Ketten-Bonus
+const BONUS_KEYS = ['bed', 'sweet', 'serum', 'teeth'];  // Ketten-Bonus gilt für alles außer Rauchfrei
 const BONUS_MAX = 10;                // ab Tag 2 der Kette +Kettenlänge XP, höchstens +10 pro Aufgabe
 const BONUS_INFO_TO = '2026-12-20';  // Erklärung auf der Startseite nur vom NEW_FROM bis zu diesem Tag (3 Tage)
 const DAY_START_HOUR = 4;           // vor 4 Uhr zählt noch zum Vortag
@@ -310,7 +310,7 @@ const QUESTIONS = [
   { k: 'bed', q: d => `Warst du ${d} vor 23 Uhr im Bett?`, xp: () => XP_BED, label: 'Vor 23 Uhr im Bett' },
   { k: 'sweet', q: d => `Hast du ${d} abends nichts genascht?`, xp: () => XP_SWEET, label: 'Abends nichts genascht' },
   { k: 'serum', q: d => `Hast du ${d} Haarserum aufgetragen?`, xp: () => XP_SERUM, label: 'Haarserum' },
-  { k: 'scene', q: d => `Hast du ${d} „Szene abends“ gemacht?`, xp: () => XP_SCENE, label: 'Szene abends', from: NEW_FROM }
+  { k: 'teeth', q: d => `Hast du ${d} abends die Zähne geputzt?`, xp: () => XP_TEETH, label: 'Zähne abends', from: NEW_FROM }
 ];
 // Alle Fragen für einen Tag: die vier festen + eigene Aufgaben (mit XP, am Tag schon angelegt).
 // Tägliche Aufgaben werden für jeden Tag gefragt, einmalige so lange, bis sie mit Ja beantwortet sind.
@@ -335,7 +335,7 @@ function reviewCard() {
   if (!pend.length) {
     const y = addDays(today(), -1);
     if (state.setup.start > y) return `<div class="card done"><span class="ok">🌙</span><div><b>Ab morgen früh</b><br><span class="soft">fragt dich die App hier nach dem Vortag: rauchfrei, früh im Bett, nichts genascht, Haarserum und deine eigenen Aufgaben.</span></div></div>`;
-    const xp = state.log.filter(e => e.d === y && ['smoke', 'bed', 'sweet', 'serum', 'scene', 'bonus', 'task'].includes(e.k.split(':')[0])).reduce((a, e) => a + e.xp, 0);
+    const xp = state.log.filter(e => e.d === y && ['smoke', 'bed', 'sweet', 'serum', 'teeth', 'bonus', 'task'].includes(e.k.split(':')[0])).reduce((a, e) => a + e.xp, 0);
     return `<div class="card done"><span class="ok">✅</span><div><b>Rückblick erledigt</b><br><span class="soft">Gestern hast du dir damit ${xp} XP geholt.</span></div></div>`;
   }
   const d = pend[0], qs = questionsFor(d), qi = qs.findIndex(q => !answered(d, q.k)), q = qs[qi];
@@ -386,7 +386,7 @@ function pathHtml() {
 // Erklärung des Ketten-Bonus, nur drei Tage lang auf der Startseite (Chris 2026-12-17)
 function bonusInfo() {
   const t = today(); if (t < NEW_FROM || t > BONUS_INFO_TO) return '';
-  return `<div class="card"><h2>🔥 Neu: Ketten-Bonus</h2><p style="margin:6px 0 0">Bleib dran, dann lohnt es sich doppelt! Schaffst du „Vor 23 Uhr im Bett“, „Nichts genascht“, „Haarserum“ oder „Szene abends“ mehrere Tage hintereinander, bekommst du für jeden Tag der Kette Extra-XP: am 2. Tag +2, am 3. Tag +3 und so weiter, bis höchstens +10 XP pro Aufgabe. Verpasst du einen Tag, startet die Kette neu.</p><p class="soft" style="font-size:14px;margin:6px 0 0">Neu ist auch „Szene abends“: +${XP_SCENE} XP pro Tag, abgefragt morgens im Rückblick.</p></div>`;
+  return `<div class="card"><h2>🔥 Neu: Ketten-Bonus</h2><p style="margin:6px 0 0">Bleib dran, dann lohnt es sich doppelt! Schaffst du „Vor 23 Uhr im Bett“, „Nichts genascht“, „Haarserum“ oder „Zähne abends“ mehrere Tage hintereinander, bekommst du für jeden Tag der Kette Extra-XP: am 2. Tag +2, am 3. Tag +3 und so weiter, bis höchstens +10 XP pro Aufgabe. Verpasst du einen Tag, startet die Kette neu.</p><p class="soft" style="font-size:14px;margin:6px 0 0">Neu ist auch „Zähne abends“: +${XP_TEETH} XP pro Tag, abgefragt morgens im Rückblick.</p></div>`;
 }
 function installHint() {
   const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
@@ -534,7 +534,7 @@ function smokeStats() {
   return { free, streak: c.n, best: c.best, saved };
 }
 function chainsHtml() {
-  const items = [['🌙', 'Vor 23 Uhr im Bett', 'bed'], ['🍫', 'Abends nichts genascht', 'sweet'], ['✨', 'Haarserum', 'serum'], ...(today() > NEW_FROM ? [['🎬', 'Szene abends', 'scene', NEW_FROM]] : []),
+  const items = [['🌙', 'Vor 23 Uhr im Bett', 'bed'], ['🍫', 'Abends nichts genascht', 'sweet'], ['✨', 'Haarserum', 'serum'], ...(today() > NEW_FROM ? [['🦷', 'Zähne abends', 'teeth', NEW_FROM]] : []),
     ...state.tasks.filter(x => x.daily && x.xp != null).map(x => ['💪', x.name, 'task:' + x.id, x.created])];
   return items.map(([ic, name, k, since]) => {
     const c = chain(k, 0, since && since > state.setup.start ? since : state.setup.start);
@@ -638,7 +638,7 @@ async function pipe(bytes, stream) { return new Uint8Array(await new Response(ne
 function compactState() {
   const cut = addDays(today(), -14), keep = [], arch = {};
   state.log.forEach(e => { if (e.d >= cut || e.k.startsWith('archiv:')) keep.push(e); else { const t = e.k.split(':')[0]; arch[t] = (arch[t] || 0) + e.xp; } });
-  const names = { smoke: 'Rauchfrei (früher)', bed: 'Früh im Bett (früher)', sweet: 'Nichts genascht (früher)', serum: 'Haarserum (früher)', scene: 'Szene abends (früher)', bonus: 'Ketten-Bonus (früher)', task: 'Aufgaben (früher)' };
+  const names = { smoke: 'Rauchfrei (früher)', bed: 'Früh im Bett (früher)', sweet: 'Nichts genascht (früher)', serum: 'Haarserum (früher)', teeth: 'Zähne abends (früher)', bonus: 'Ketten-Bonus (früher)', task: 'Aufgaben (früher)' };
   const merged = keep.slice();
   Object.keys(arch).forEach(t => { const ex = merged.find(e => e.k === 'archiv:' + t); if (ex) ex.xp += arch[t]; else merged.push({ k: 'archiv:' + t, d: cut, t: 0, label: names[t] || 'Frühere XP', xp: arch[t] }); });
   return { ...state, log: merged };
