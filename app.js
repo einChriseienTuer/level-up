@@ -21,10 +21,10 @@ const START_STARS = 3;            // Sterne zum Start, damit sie den Shop gleich
 const XP_SMOKE = 25; // fest pro rauchfreiem Tag (Chris 2026-12-05)
 const XP_BED = 20, XP_SWEET = 50, XP_SERUM = 10;
 const XP_TEETH = 10;                 // „Zähne abends“ (Chris 2026-12-17); zählt nicht in dayXp, damit die Level-Kurve gleich bleibt
-const NEW_FROM = '2026-12-18';       // ab diesem Tag (abgefragt am Morgen danach): Zähne abends + Ketten-Bonus
+const NEW_FROM = '2026-12-17';       // ab diesem Tag (abgefragt am Morgen danach, Chris 2026-12-17: schon ab dem 17. abends): Zähne abends + Ketten-Bonus
 const BONUS_KEYS = ['bed', 'sweet', 'serum', 'teeth'];  // Ketten-Bonus gilt für alles außer Rauchfrei
 const BONUS_MAX = 10;                // ab Tag 2 der Kette +Kettenlänge XP, höchstens +10 pro Aufgabe
-const BONUS_INFO_TO = '2026-12-20';  // Erklärung auf der Startseite nur vom NEW_FROM bis zu diesem Tag (3 Tage)
+const BONUS_INFO_FROM = '2026-12-18', BONUS_INFO_TO = '2026-12-20';  // Erklärung auf der Startseite nur an diesen 3 Tagen
 const DAY_START_HOUR = 4;           // vor 4 Uhr zählt noch zum Vortag
 const CATCHUP_DAYS = 1;             // nur der Vortag, bis 4 Uhr nachts; ältere Tage verfallen (Chris 2026-12-05)
 
@@ -385,7 +385,7 @@ function pathHtml() {
 }
 // Erklärung des Ketten-Bonus, nur drei Tage lang auf der Startseite (Chris 2026-12-17)
 function bonusInfo() {
-  const t = today(); if (t < NEW_FROM || t > BONUS_INFO_TO) return '';
+  const t = today(); if (t < BONUS_INFO_FROM || t > BONUS_INFO_TO) return '';
   return `<div class="card"><h2>🔥 Neu: Ketten-Bonus</h2><p style="margin:6px 0 0">Bleib dran, dann lohnt es sich doppelt! Schaffst du „Vor 23 Uhr im Bett“, „Nichts genascht“, „Haarserum“ oder „Zähne abends“ mehrere Tage hintereinander, bekommst du für jeden Tag der Kette Extra-XP: am 2. Tag +2, am 3. Tag +3 und so weiter, bis höchstens +10 XP pro Aufgabe. Verpasst du einen Tag, startet die Kette neu.</p><p class="soft" style="font-size:14px;margin:6px 0 0">Neu ist auch „Zähne abends“: +${XP_TEETH} XP pro Tag, abgefragt morgens im Rückblick.</p></div>`;
 }
 function installHint() {
