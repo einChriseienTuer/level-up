@@ -180,9 +180,12 @@ const $ = s => document.querySelector(s);
 const view = $('#view');
 let tab = 'heute', preview = null;   // preview = {item, look} beim Anprobieren im Shop
 let blink = false, bob = 0;
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
 function renderStage() {
-  const look = preview ? preview.look : state.look;
-  drawStage($('#avatar'), look, levelInfo().lv, { blink, bob });
+  const look = preview ? preview.look : state.look, lv = levelInfo().lv, cv = $('#avatar');
+  drawStage(cv, look, lv, { blink, bob });
+  const h = new Date().getHours(), night = SCENES[tierOf(SCENES, lv)].night || h >= 21 || h < 5;
+  if (!calm.matches) drawEggs(cv.getContext('2d'), cv.width / SW, night);
 }
 function renderHud() {
   const li = levelInfo();
@@ -734,7 +737,14 @@ view.addEventListener('click', e => ({ heute: onHeuteClick, shop: onShopClick, s
 view.addEventListener('submit', e => { if (e.target.id === 'addForm') onAddTask(e); });
 
 // Atmen und Blinzeln
-setInterval(() => { if (document.hidden || $('#app').hidden) return; frame++; if (frame % 7 === 0) bob = bob ? 0 : 1; renderStage(); }, 140);
+// Takt 70 ms; ohne Schmetterlinge wird nur jeder zweite Takt gezeichnet (wie bisher alle 140 ms).
+let tick = 0;
+setInterval(() => {
+  if (document.hidden || $('#app').hidden) return;
+  tick++; if (!egg && tick % 2) return; // flüssiger, solange Schmetterlinge fliegen
+  if (tick % 2 === 0) { frame++; if (frame % 7 === 0) bob = bob ? 0 : 1; }
+  renderStage();
+}, 70);
 (function blinkLoop() { setTimeout(() => { blink = true; renderStage(); setTimeout(() => { blink = false; renderStage(); blinkLoop(); }, 140); }, 2500 + Math.random() * 3000); })();
 
 // Neuer Tag, wenn die App aus dem Hintergrund zurückkommt

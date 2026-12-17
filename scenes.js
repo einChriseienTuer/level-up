@@ -7,9 +7,9 @@ const SW = 180, SH = 150, AV_X = 50;
 const SCENES = [
   { from: 1, name: 'Dein Zimmer', draw: sceneRoom },
   { from: 4, name: 'Dachterrasse im Sonnenuntergang', draw: sceneSunset },
-  { from: 7, name: 'Stadt bei Nacht', draw: sceneNight },
+  { from: 7, name: 'Stadt bei Nacht', draw: sceneNight, night: true },
   { from: 10, name: 'Sandstrand', draw: () => sceneBeach(false) },
-  { from: 15, name: 'Sandstrand bei Nacht', draw: () => sceneBeach(true) }
+  { from: 15, name: 'Sandstrand bei Nacht', draw: () => sceneBeach(true), night: true }
 ];
 // Auren: ab welchem Level, Farbe innen/außen, Glitzer-Anzahl
 const AURAS = [
