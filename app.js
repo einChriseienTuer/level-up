@@ -157,16 +157,19 @@ let frame = 0;
 const sceneCache = {}, auraCache = {};
 const sceneCanvas = t => sceneCache[t] || (sceneCache[t] = layerCanvas(SCENES[t].draw()));
 function auraFor(look, t) { const k = JSON.stringify(validLook(look)) + t; return auraCache[k] || (auraCache[k] = auraCanvas(composite(look, false), AURAS[t])); }
-function drawStage(canvas, look, lv, { blink = false, bob = 0 } = {}) {
+function drawStage(canvas, look, lv, { blink = false, bob = 0, withChris = false } = {}) {
   const cx = canvas.getContext('2d'); cx.imageSmoothingEnabled = false; const s = canvas.width / SW;
   const aura = AURAS[tierOf(AURAS, lv)];
-  cx.drawImage(sceneCanvas(tierOf(SCENES, lv)), 0, 0, SW * s, SH * s);
+  const tier = tierOf(SCENES, lv);
+  cx.drawImage(sceneCanvas(tier), 0, 0, SW * s, SH * s);
+  if (withChris) { chrisCheckTier(tier); if (chrisOn) drawChrisBody(cx, s); }
   if (aura.glow) {
     const ac = auraFor(look, tierOf(AURAS, lv));
     cx.globalAlpha = aura.a * (0.7 + 0.3 * Math.sin(frame / 4));
     cx.drawImage(ac, (AV_X - AURA_PAD) * s, (bob - AURA_PAD) * s, ac.width * s, ac.height * s); cx.globalAlpha = 1;
   }
   cx.drawImage(composite(look, blink), AV_X * s, bob * s, AW * s, AH * s);
+  if (withChris && chrisOn) drawChrisHand(cx, s, bob);
   drawSparkles(cx, s, frame, aura, AV_X);
 }
 function drawAvatar(canvas, look, { blink = false, bob = 0, crop = [0, 0, AW, AH] } = {}) {
@@ -183,7 +186,7 @@ let blink = false, bob = 0;
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 function renderStage() {
   const look = preview ? preview.look : state.look, lv = levelInfo().lv, cv = $('#avatar');
-  drawStage(cv, look, lv, { blink, bob });
+  drawStage(cv, look, lv, { blink, bob, withChris: true });
   const h = new Date().getHours(), night = SCENES[tierOf(SCENES, lv)].night || h >= 21 || h < 5;
   if (!calm.matches) drawEggs(cv.getContext('2d'), cv.width / SW, night);
 }
