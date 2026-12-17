@@ -20,6 +20,11 @@ const GAME_HINT_LEVEL = 7;      // Überraschung: Geheimtipp, wie man das Spiel 
 const START_STARS = 3;            // Sterne zum Start, damit sie den Shop gleich ausprobieren kann
 const XP_SMOKE = 25; // fest pro rauchfreiem Tag (Chris 2026-12-05)
 const XP_BED = 20, XP_SWEET = 50, XP_SERUM = 10;
+const XP_TEETH = 10;                 // „Zähne abends“ (Chris 2026-12-17); zählt nicht in dayXp, damit die Level-Kurve gleich bleibt
+const NEW_FROM = '2026-12-17';       // ab diesem Tag (abgefragt am Morgen danach, Chris 2026-12-17: schon ab dem 17. abends): Zähne abends + Ketten-Bonus
+const BONUS_KEYS = ['bed', 'sweet', 'serum', 'teeth'];  // Ketten-Bonus gilt für alles außer Rauchfrei
+const BONUS_MAX = 10;                // ab Tag 2 der Kette +Kettenlänge XP, höchstens +10 pro Aufgabe
+const BONUS_INFO_FROM = '2026-12-18', BONUS_INFO_TO = '2026-12-20';  // Erklärung auf der Startseite nur an diesen 3 Tagen
 const DAY_START_HOUR = 4;           // vor 4 Uhr zählt noch zum Vortag
 const CATCHUP_DAYS = 1;             // nur der Vortag, bis 4 Uhr nachts; ältere Tage verfallen (Chris 2026-12-05)
 
@@ -304,7 +309,8 @@ const QUESTIONS = [
   { k: 'smoke', q: d => `Warst du ${d} rauchfrei?`, xp: () => XP_SMOKE, label: 'Rauchfrei' },
   { k: 'bed', q: d => `Warst du ${d} vor 23 Uhr im Bett?`, xp: () => XP_BED, label: 'Vor 23 Uhr im Bett' },
   { k: 'sweet', q: d => `Hast du ${d} abends nichts genascht?`, xp: () => XP_SWEET, label: 'Abends nichts genascht' },
-  { k: 'serum', q: d => `Hast du ${d} Haarserum aufgetragen?`, xp: () => XP_SERUM, label: 'Haarserum' }
+  { k: 'serum', q: d => `Hast du ${d} Haarserum aufgetragen?`, xp: () => XP_SERUM, label: 'Haarserum' },
+  { k: 'teeth', q: d => `Hast du ${d} abends die Zähne geputzt?`, xp: () => XP_TEETH, label: 'Zähne abends', from: NEW_FROM }
 ];
 // Alle Fragen für einen Tag: die vier festen + eigene Aufgaben (mit XP, am Tag schon angelegt).
 // Tägliche Aufgaben werden für jeden Tag gefragt, einmalige so lange, bis sie mit Ja beantwortet sind.
@@ -314,7 +320,14 @@ function questionsFor(d) {
     q: w => x.daily ? `Hast du ${w} „${esc(x.name)}“ geschafft?` : `Hast du „${esc(x.name)}“ ${w} erledigt?`,
     xp: () => x.xp, label: x.name
   }));
-  return [...QUESTIONS, ...tq];
+  return [...QUESTIONS.filter(q => !q.from || d >= q.from), ...tq];
+}
+// Ketten-Bonus für ein „Ja“ am Tag d: Kettenlänge inkl. d (ab Tag 2), höchstens BONUS_MAX
+function chainBonus(k, d) {
+  if (!BONUS_KEYS.includes(k) || d < NEW_FROM || !state.setup) return 0;
+  let n = 1, x = addDays(d, -1);
+  while (x >= state.setup.start && habitValue(x, k) === true) { n++; x = addDays(x, -1); }
+  return n >= 2 ? Math.min(n, BONUS_MAX) : 0;
 }
 function answered(d, k) { const a = state.days[d] || {}; return a[k] != null || state.log.some(e => e.k === k + ':' + d); }
 function reviewCard() {
@@ -322,7 +335,7 @@ function reviewCard() {
   if (!pend.length) {
     const y = addDays(today(), -1);
     if (state.setup.start > y) return `<div class="card done"><span class="ok">🌙</span><div><b>Ab morgen früh</b><br><span class="soft">fragt dich die App hier nach dem Vortag: rauchfrei, früh im Bett, nichts genascht, Haarserum und deine eigenen Aufgaben.</span></div></div>`;
-    const xp = state.log.filter(e => e.d === y && ['smoke', 'bed', 'sweet', 'serum', 'task'].includes(e.k.split(':')[0])).reduce((a, e) => a + e.xp, 0);
+    const xp = state.log.filter(e => e.d === y && ['smoke', 'bed', 'sweet', 'serum', 'teeth', 'bonus', 'task'].includes(e.k.split(':')[0])).reduce((a, e) => a + e.xp, 0);
     return `<div class="card done"><span class="ok">✅</span><div><b>Rückblick erledigt</b><br><span class="soft">Gestern hast du dir damit ${xp} XP geholt.</span></div></div>`;
   }
   const d = pend[0], qs = questionsFor(d), qi = qs.findIndex(q => !answered(d, q.k)), q = qs[qi];
@@ -330,7 +343,7 @@ function reviewCard() {
   return `<div class="card hi q" id="review">
     <div class="day">Rückblick: ${dayLabel(d)}${more}</div>
     <h3>${q.q(dayWord(d))}</h3>
-    <div class="reward">Ja bringt +${q.xp()} XP</div>
+    <div class="reward">Ja bringt +${q.xp()} XP${chainBonus(q.k, d) ? ` <span style="white-space:nowrap">+ ${chainBonus(q.k, d)} Ketten-Bonus 🔥</span>` : ''}</div>
     <div class="row"><button class="btn ghost" data-ans="0">Nein</button><button class="btn" data-ans="1">Ja!</button></div>
     <div class="dots">${qs.map((_, i) => `<i class="${i <= qi ? 'on' : ''}"></i>`).join('')}</div>
     <p class="soft" style="font-size:13px;margin:8px 0 0;text-align:center">Geht nur bis 4 Uhr nachts, danach verfällt der Tag.</p>
@@ -340,7 +353,12 @@ function answer(yes, btn) {
   const d = pendingDays()[0]; if (!d) return;
   const a = state.days[d] || (state.days[d] = {}); const q = questionsFor(d).find(q => !answered(d, q.k));
   a[q.k] = yes;
-  if (yes) { addXp(q.k + ':' + d, q.label, q.xp(), d); floatXp(btn, q.xp()); if (q.task && !q.task.daily) q.task.doneOn = d; }
+  if (yes) {
+    const bonus = chainBonus(q.k, d);
+    addXp(q.k + ':' + d, q.label, q.xp(), d);
+    if (bonus) addXp('bonus:' + q.k + ':' + d, 'Ketten-Bonus ' + q.label, bonus, d);
+    floatXp(btn, q.xp() + bonus); if (q.task && !q.task.daily) q.task.doneOn = d;
+  }
   else toast(q.k === 'smoke' ? 'Schon okay. Jeder Tag ist eine neue Chance ♥' : 'Kein Problem, das nächste Mal!');
   save(); render(); checkLevel();
 }
@@ -365,13 +383,18 @@ function pathHtml() {
   const glow = [...SCENES, ...AURAS].map(x => x.from).filter(l => l > lv).sort((a, b) => a - b)[0];
   return `<div class="path" id="path">${h}</div><p class="soft" style="margin:4px 2px 0;font-size:15px">Jedes Level bringt einen Stern für den Shop.${glow ? ` Bei Level ${glow} verwandelt sich etwas an dir ✨` : ''}${next ? ` Bei Level ${next} wartet eine Überraschung 🎁` : ''}</p>`;
 }
+// Erklärung des Ketten-Bonus, nur drei Tage lang auf der Startseite (Chris 2026-12-17)
+function bonusInfo() {
+  const t = today(); if (t < BONUS_INFO_FROM || t > BONUS_INFO_TO) return '';
+  return `<div class="card"><h2>🔥 Neu: Ketten-Bonus</h2><p style="margin:6px 0 0">Bleib dran, dann lohnt es sich doppelt! Schaffst du „Vor 23 Uhr im Bett“, „Nichts genascht“, „Haarserum“ oder „Zähne abends“ mehrere Tage hintereinander, bekommst du für jeden Tag der Kette Extra-XP: am 2. Tag +2, am 3. Tag +3 und so weiter, bis höchstens +10 XP pro Aufgabe. Verpasst du einen Tag, startet die Kette neu.</p><p class="soft" style="font-size:14px;margin:6px 0 0">Neu ist auch „Zähne abends“: +${XP_TEETH} XP pro Tag, abgefragt morgens im Rückblick.</p></div>`;
+}
 function installHint() {
   const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
   if (standalone || state.hideInstall) return '';
   return `<div class="card install"><b>Tipp: als App installieren.</b> In Safari unten auf Teilen tippen, dann „Zum Home-Bildschirm“. So bleiben deine Daten sicher gespeichert und die App startet mit eigenem Icon. <button class="link" data-hideinstall>Ausblenden</button></div>`;
 }
 function renderHeute() {
-  view.innerHTML = `${reviewCard()}${installHint()}
+  view.innerHTML = `${reviewCard()}${bonusInfo()}${installHint()}
     ${backupDue() ? `<div class="card done"><span class="ok">💌</span><div style="flex:1"><b>Zeit für eine Sicherung</b><br><span class="soft">Code kopieren und in einer Notiz ablegen.</span></div><button class="btn" data-backup>Sichern</button></div>` : ''}
     <div class="sec"><h2>Neue Aufgaben hinzufügen</h2></div>
     <div class="card">${taskRows() || '<p class="soft" style="margin:0">Leg hier eine Aufgabe an, zum Beispiel tägliches Dehnen.</p>'}
@@ -511,7 +534,7 @@ function smokeStats() {
   return { free, streak: c.n, best: c.best, saved };
 }
 function chainsHtml() {
-  const items = [['🌙', 'Vor 23 Uhr im Bett', 'bed'], ['🍫', 'Abends nichts genascht', 'sweet'], ['✨', 'Haarserum', 'serum'],
+  const items = [['🌙', 'Vor 23 Uhr im Bett', 'bed'], ['🍫', 'Abends nichts genascht', 'sweet'], ['✨', 'Haarserum', 'serum'], ...(today() > NEW_FROM ? [['🦷', 'Zähne abends', 'teeth', NEW_FROM]] : []),
     ...state.tasks.filter(x => x.daily && x.xp != null).map(x => ['💪', x.name, 'task:' + x.id, x.created])];
   return items.map(([ic, name, k, since]) => {
     const c = chain(k, 0, since && since > state.setup.start ? since : state.setup.start);
@@ -615,7 +638,7 @@ async function pipe(bytes, stream) { return new Uint8Array(await new Response(ne
 function compactState() {
   const cut = addDays(today(), -14), keep = [], arch = {};
   state.log.forEach(e => { if (e.d >= cut || e.k.startsWith('archiv:')) keep.push(e); else { const t = e.k.split(':')[0]; arch[t] = (arch[t] || 0) + e.xp; } });
-  const names = { smoke: 'Rauchfrei (früher)', bed: 'Früh im Bett (früher)', sweet: 'Nichts genascht (früher)', serum: 'Haarserum (früher)', task: 'Aufgaben (früher)' };
+  const names = { smoke: 'Rauchfrei (früher)', bed: 'Früh im Bett (früher)', sweet: 'Nichts genascht (früher)', serum: 'Haarserum (früher)', teeth: 'Zähne abends (früher)', bonus: 'Ketten-Bonus (früher)', task: 'Aufgaben (früher)' };
   const merged = keep.slice();
   Object.keys(arch).forEach(t => { const ex = merged.find(e => e.k === 'archiv:' + t); if (ex) ex.xp += arch[t]; else merged.push({ k: 'archiv:' + t, d: cut, t: 0, label: names[t] || 'Frühere XP', xp: arch[t] }); });
   return { ...state, log: merged };
